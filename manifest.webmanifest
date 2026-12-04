@@ -1,0 +1,14 @@
+{
+  "name": "Meu Púlpito",
+  "short_name": "Meu Púlpito",
+  "description": "Prepare, organize e apresente suas mensagens.",
+  "lang": "pt-BR",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f7f8f5",
+  "theme_color": "#15352c",
+  "icons": [
+    {"src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable"}
+  ]
+}

@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#15352c">
+  <meta name="description" content="Prepare, organize e apresente suas mensagens com o Meu Púlpito.">
+  <title>Meu Púlpito</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#" aria-label="Meu Púlpito início">
+        <span class="brand-mark">✦</span><span><b>Meu Púlpito</b><small>Organize sua mensagem</small></span>
+      </a>
+      <div class="nav-label">ESPAÇO DE TRABALHO</div>
+      <nav class="main-nav">
+        <button class="nav-item active" data-view="home"><span>⌂</span> Visão geral</button>
+        <button class="nav-item" data-view="messages"><span>▤</span> Minhas mensagens</button>
+        <button class="nav-item" data-view="agenda"><span>▦</span> Agenda</button>
+        <button class="nav-item" data-view="timer"><span>◷</span> Cronômetro</button>
+        <button class="nav-item" data-view="slides"><span>▣</span> Apresentações</button>
+        <button class="nav-item" data-view="bible"><span>✧</span> Bíblia</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="offline-note"><span class="status-dot"></span><span><b>Modo local ativo</b><small>Seus dados ficam neste aparelho</small></span></div>
+        <button class="nav-item" data-view="settings"><span>⚙</span> Configurações</button>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <div class="mobile-brand"><span class="brand-mark">✦</span><b>Meu Púlpito</b></div>
+        <div class="breadcrumb" id="breadcrumb">Visão geral</div>
+        <div class="top-actions">
+          <span class="sync-pill"><i></i> Salvo neste aparelho</span>
+          <button class="avatar" aria-label="Perfil">MP</button>
+        </div>
+      </header>
+
+      <section class="view active" id="view-home">
+        <div class="welcome-row">
+          <div><p class="eyebrow">SEU ESPAÇO DE PREPARAÇÃO</p><h1>Prepare-se para <em>compartilhar.</em></h1><p class="muted">Suas mensagens, estudos e compromissos em um só lugar.</p></div>
+          <button class="btn btn-primary" data-action="new-message">＋ Nova mensagem</button>
+        </div>
+        <div class="stat-grid">
+          <article class="stat-card"><span class="stat-icon">▤</span><div><small>Mensagens salvas</small><strong id="stat-messages">0</strong></div></article>
+          <article class="stat-card"><span class="stat-icon">▦</span><div><small>Próximos compromissos</small><strong id="stat-events">0</strong></div></article>
+          <article class="stat-card"><span class="stat-icon">▣</span><div><small>Apresentações</small><strong id="stat-slides">0</strong></div></article>
+        </div>
+        <div class="home-grid">
+          <section class="panel">
+            <div class="panel-heading"><div><p class="eyebrow">BIBLIOTECA PESSOAL</p><h2>Mensagens recentes</h2></div><button class="text-btn" data-nav="messages">Ver todas →</button></div>
+            <div id="recent-messages" class="recent-list"><div class="empty-state"><span>▤</span><b>Sua biblioteca começa aqui</b><p>Crie sua primeira mensagem para organizar suas ideias.</p><button class="btn btn-outline" data-action="new-message">Criar mensagem</button></div></div>
+          </section>
+          <section class="panel devotional">
+            <div class="devotional-icon">✧</div><p class="eyebrow">UM LEMBRETE PARA HOJE</p><blockquote>“A tua palavra é lâmpada para os meus pés e luz para o meu caminho.”</blockquote><span>Salmos 119:105</span>
+            <div class="devotional-line"></div><p class="muted small">Separe um tempo para estudar, refletir e preparar aquilo que deseja compartilhar.</p>
+          </section>
+        </div>
+        <section class="quick-grid">
+          <button class="quick-card" data-nav="timer"><span>◷</span><b>Iniciar cronômetro</b><small>Controle o tempo da mensagem</small><i>→</i></button>
+          <button class="quick-card" data-nav="slides"><span>▣</span><b>Preparar apresentação</b><small>Organize os slides para o telão</small><i>→</i></button>
+          <button class="quick-card" data-nav="agenda"><span>▦</span><b>Adicionar compromisso</b><small>Não perca seus próximos encontros</small><i>→</i></button>
+        </section>
+      </section>
+
+      <section class="view" id="view-messages">
+        <div class="page-heading"><div><p class="eyebrow">SUA BIBLIOTECA</p><h1>Minhas mensagens</h1><p class="muted">Guarde esboços, estudos e ideias para consultar quando precisar.</p></div><button class="btn btn-primary" data-action="new-message">＋ Nova mensagem</button></div>
+        <div class="toolbar"><label class="search-box">⌕ <input id="message-search" type="search" placeholder="Buscar por título, tema ou referência..."></label><span class="muted small" id="message-count">0 mensagens</span></div>
+        <div id="all-messages" class="message-grid"></div>
+      </section>
+
+      <section class="view" id="view-agenda">
+        <div class="page-heading"><div><p class="eyebrow">ORGANIZAÇÃO</p><h1>Agenda</h1><p class="muted">Cultos, reuniões, estudos e compromissos.</p></div><button class="btn btn-primary" data-action="new-event">＋ Novo compromisso</button></div>
+        <div class="panel"><div class="panel-heading"><h2>Seus próximos compromissos</h2><span class="muted small">Organizados por data</span></div><div id="event-list" class="event-list"></div></div>
+      </section>
+
+      <section class="view" id="view-timer">
+        <div class="page-heading"><div><p class="eyebrow">DURANTE A MINISTRAÇÃO</p><h1>Cronômetro</h1><p class="muted">Defina o tempo e acompanhe sua ministração.</p></div></div>
+        <div class="timer-wrap panel">
+          <div class="timer-ring" id="timer-ring"><div><strong id="timer-display">30:00</strong><span id="timer-status">TEMPO DISPONÍVEL</span></div></div>
+          <div class="timer-controls"><label>Tempo da mensagem <select id="timer-minutes"><option value="10">10 minutos</option><option value="15">15 minutos</option><option value="20">20 minutos</option><option value="25">25 minutos</option><option value="30" selected>30 minutos</option><option value="40">40 minutos</option><option value="45">45 minutos</option><option value="60">60 minutos</option></select></label><div class="button-row"><button class="btn btn-primary" id="timer-start">▶ Iniciar</button><button class="btn btn-outline" id="timer-reset">↺ Reiniciar</button></div></div>
+          <p class="muted small">O cronômetro continua funcionando enquanto esta página estiver aberta.</p>
+        </div>
+      </section>
+
+      <section class="view" id="view-slides">
+        <div class="page-heading"><div><p class="eyebrow">TELÃO E PROJEÇÃO</p><h1>Apresentações</h1><p class="muted">Transforme uma mensagem em uma sequência simples de slides.</p></div></div>
+        <div class="panel slide-builder"><div class="slide-icon">▣</div><div><h2>Comece por uma mensagem</h2><p class="muted">Selecione um esboço salvo para criar uma apresentação com título, referência, tópicos e conclusão.</p><div class="slide-actions"><select id="slide-message-select"><option value="">Selecione uma mensagem...</option></select><button class="btn btn-primary" id="create-slides">Criar apresentação</button></div></div></div>
+        <div id="slide-preview" class="slide-preview hidden"></div>
+        <p class="notice"><b>Sobre a projeção:</b> esta primeira versão apresenta os slides em tela cheia no mesmo aparelho. O controle remoto por QR Code será adicionado na próxima etapa.</p>
+      </section>
+
+      <section class="view" id="view-bible">
+        <div class="page-heading"><div><p class="eyebrow">ESTUDO E CONSULTA</p><h1>Bíblia</h1><p class="muted">Encontre uma passagem para consultar durante sua preparação.</p></div></div>
+        <div class="panel bible-panel"><div class="bible-symbol">✧</div><h2>Pesquisar uma passagem</h2><p class="muted">Digite um livro, capítulo, versículo ou palavra para abrir a consulta bíblica online.</p><form id="bible-form" class="bible-search"><input id="bible-query" required placeholder="Ex.: João 3:16"><button class="btn btn-primary">Pesquisar ↗</button></form><p class="muted tiny">A consulta abre um serviço bíblico externo e precisa de internet. O Meu Púlpito não armazena traduções bíblicas protegidas por direitos autorais.</p></div>
+        <div class="panel bible-tip"><b>Dica de estudo</b><p class="muted">Anote a referência bíblica na sua mensagem e registre o contexto, os pontos principais e a aplicação prática.</p><button class="text-btn" data-action="new-message">＋ Criar mensagem com referência</button></div>
+      </section>
+
+      <section class="view" id="view-settings">
+        <div class="page-heading"><div><p class="eyebrow">PREFERÊNCIAS</p><h1>Configurações</h1><p class="muted">Gerencie seus dados e preferências do aplicativo.</p></div></div>
+        <div class="settings-grid">
+          <div class="panel"><h2>Seus dados</h2><p class="muted small">Nesta versão inicial, as mensagens e os compromissos são salvos localmente neste navegador.</p><div class="settings-actions"><button class="btn btn-outline" id="export-data">↓ Exportar backup</button><label class="btn btn-outline file-button">↑ Importar backup<input id="import-data" type="file" accept="application/json"></label></div></div>
+          <div class="panel"><h2>Instalar aplicativo</h2><p class="muted small">Adicione o Meu Púlpito à tela inicial para abrir como um aplicativo.</p><button class="btn btn-primary" id="install-app" disabled>Instalar Meu Púlpito</button><p class="tiny muted" id="install-help">A opção aparece em navegadores compatíveis após a publicação segura.</p></div>
+          <div class="panel"><h2>Próximas melhorias</h2><ul class="feature-list"><li>Conta pessoal e sincronização na nuvem</li><li>Projeção remota por QR Code</li><li>Assistente de criação de esboços</li><li>Biblioteca bíblica com traduções licenciadas</li></ul></div>
+          <div class="panel"><h2>Privacidade</h2><p class="muted small">Seus dados não são enviados a nenhum servidor nesta versão. Exporte um backup antes de limpar os dados do navegador.</p><button class="text-btn danger-text" id="clear-data">Apagar dados deste aparelho</button></div>
+        </div>
+      </section>
+      <footer class="app-footer">Meu Púlpito <span>•</span> Preparação com propósito</footer>
+    </main>
+  </div>
+
+  <div class="modal-backdrop hidden" id="message-modal"><form class="modal" id="message-form"><div class="modal-head"><div><p class="eyebrow">BIBLIOTECA PESSOAL</p><h2 id="message-modal-title">Nova mensagem</h2></div><button type="button" class="icon-button" data-close="message-modal">×</button></div><input type="hidden" id="message-id"><label>Título da mensagem<input id="message-title" required maxlength="100" placeholder="Ex.: A fé que permanece"></label><div class="form-two"><label>Tema ou categoria<input id="message-category" placeholder="Ex.: Fé, família, esperança"></label><label>Referência bíblica<input id="message-reference" placeholder="Ex.: Hebreus 11:1"></label></div><label>Introdução<textarea id="message-intro" rows="3" placeholder="Como você deseja iniciar?"></textarea></label><label>Desenvolvimento / tópicos<textarea id="message-body" rows="6" placeholder="1. Primeiro ponto&#10;2. Segundo ponto&#10;3. Terceiro ponto"></textarea></label><label>Conclusão<textarea id="message-conclusion" rows="3" placeholder="Como encerrar a mensagem?"></textarea></label><label>Aplicação prática<textarea id="message-application" rows="3" placeholder="O que as pessoas podem levar para a vida?"></textarea></label><div class="modal-actions"><button type="button" class="btn btn-outline" data-close="message-modal">Cancelar</button><button class="btn btn-primary">Salvar mensagem</button></div></form></div>
+
+  <div class="modal-backdrop hidden" id="event-modal"><form class="modal compact-modal" id="event-form"><div class="modal-head"><div><p class="eyebrow">AGENDA</p><h2>Novo compromisso</h2></div><button type="button" class="icon-button" data-close="event-modal">×</button></div><label>Nome do compromisso<input id="event-title" required placeholder="Ex.: Culto de domingo"></label><div class="form-two"><label>Data<input id="event-date" type="date" required></label><label>Horário<input id="event-time" type="time"></label></div><label>Local<input id="event-place" placeholder="Ex.: Igreja / salão"></label><label>Observações<textarea id="event-notes" rows="3" placeholder="Detalhes adicionais..."></textarea></label><div class="modal-actions"><button type="button" class="btn btn-outline" data-close="event-modal">Cancelar</button><button class="btn btn-primary">Salvar compromisso</button></div></form></div>
+
+  <div class="presenter hidden" id="presenter"><button class="presenter-close" id="presenter-close">×</button><div class="presenter-content"><span class="presenter-brand">✦ MEU PÚLPITO</span><p id="presenter-reference"></p><h1 id="presenter-title"></h1><div id="presenter-body"></div></div><div class="presenter-controls"><button id="slide-prev">← Anterior</button><span id="slide-counter">1 / 1</span><button id="slide-next">Próximo →</button></div></div>
+  <div class="toast" id="toast" role="status"></div>
+  <script src="/app.js"></script>
+</body>
+</html>
