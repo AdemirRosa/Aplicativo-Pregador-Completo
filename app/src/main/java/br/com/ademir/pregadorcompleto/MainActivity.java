@@ -160,29 +160,42 @@ public class MainActivity extends Activity {
         String[] names=new String[items.length()];for(int i=0;i<items.length();i++)names[i]=items.optJSONObject(i).optString("title","Conteúdo "+(i+1));
         new AlertDialog.Builder(this).setTitle("Escolha o conteúdo").setItems(names,(d,w)->createPdf(items.optJSONObject(w))).show();
     }
+    private byte[] pendingPdfBytes;
     private void createPdf(JSONObject o) {
         try {
-            PdfDocument pdf=new PdfDocument();PdfDocument.PageInfo info=new PdfDocument.PageInfo.Builder(595,842,1).create();
-            PdfDocument.Page page=pdf.startPage(info);Canvas c=page.getCanvas();Paint p=new Paint(3);
-            p.setColor(Color.BLACK);p.setTextSize(22);c.drawText(o.optString("title"),40,55,p);
-            p.setTextSize(13);p.setColor(0xff666666);c.drawText(o.optString("reference"),40,82,p);
-            p.setColor(Color.BLACK);p.setTextSize(15);
-            String[] words=o.optString("content").split("\\s+");String line="";int y=120;
-            for(String word:words){String next=line.isEmpty()?word:line+" "+word;if(p.measureText(next)>510){c.drawText(line,40,y,p);y+=23;line=word;if(y>800){pdf.finishPage(page);page=pdf.startPage(info);c=page.getCanvas();y=55;}}else line=next;}
-            if(!line.isEmpty())c.drawText(line,40,y,p);pdf.finishPage(page);
-            String filename="Pregador-"+System.currentTimeMillis()+".pdf";
-            File f=new File(getCacheDir(),filename);FileOutputStream out=new FileOutputStream(f);pdf.writeTo(out);out.close();pdf.close();
-            Intent share=new Intent(Intent.ACTION_SEND);share.setType("application/pdf");share.putExtra(Intent.EXTRA_STREAM,androidxUri(f));share.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            startActivity(Intent.createChooser(share,"Compartilhar PDF"));
-        }catch(Exception e){toast("Falha ao gerar PDF: "+e.getMessage());}
+            PdfDocument pdf=new PdfDocument();
+            PdfDocument.PageInfo info=new PdfDocument.PageInfo.Builder(595,842,1).create();
+            PdfDocument.Page page=pdf.startPage(info);
+            Canvas canvas=page.getCanvas(); Paint p=new Paint(3);
+            p.setColor(Color.BLACK); p.setTextSize(22);
+            canvas.drawText(o.optString("title"),40,55,p);
+            p.setTextSize(13); p.setColor(0xff666666);
+            canvas.drawText(o.optString("reference"),40,82,p);
+            p.setColor(Color.BLACK); p.setTextSize(15);
+            String[] words=o.optString("content").split("\\s+");
+            String line=""; int y=120;
+            for(String word:words) {
+                String next=line.isEmpty()?word:line+" "+word;
+                if(p.measureText(next)>510) {
+                    canvas.drawText(line,40,y,p); y+=23; line=word;
+                    if(y>800) {
+                        pdf.finishPage(page); page=pdf.startPage(info);
+                        canvas=page.getCanvas(); y=55;
+                    }
+                } else line=next;
+            }
+            if(!line.isEmpty()) canvas.drawText(line,40,y,p);
+            pdf.finishPage(page);
+            ByteArrayOutputStream bytes=new ByteArrayOutputStream();
+            pdf.writeTo(bytes); pdf.close(); pendingPdfBytes=bytes.toByteArray();
+            Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);
+            i.setType("application/pdf");
+            i.putExtra(Intent.EXTRA_TITLE,"Pregador-"+System.currentTimeMillis()+".pdf");
+            startActivityForResult(i,3);
+        } catch(Exception e) { toast("Falha ao gerar PDF: "+e.getMessage()); }
     }
-    private Uri androidxUri(File f) {
-        // FileProvider is intentionally avoided; use the Storage Access Framework instead.
-        pendingPdf=f; Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.setType("application/pdf");i.putExtra(Intent.EXTRA_TITLE,f.getName());startActivityForResult(i,3);return Uri.EMPTY;
-    }
-    private File pendingPdf;
     @Override protected void onActivityResult(int req,int res,Intent data){super.onActivityResult(req,res,data);if(res!=RESULT_OK||data==null)return;try{
-        if(req==3&&pendingPdf!=null){OutputStream o=getContentResolver().openOutputStream(data.getData());copy(new FileInputStream(pendingPdf),o);pendingPdf=null;}
+        if(req==3&&pendingPdfBytes!=null){OutputStream o=getContentResolver().openOutputStream(data.getData());o.write(pendingPdfBytes);o.close();pendingPdfBytes=null;toast("PDF exportado.");}
         if(req==1){OutputStream o=getContentResolver().openOutputStream(data.getData());o.write(items.toString(2).getBytes("UTF-8"));o.close();toast("Backup salvo.");}
         if(req==2){InputStream in=getContentResolver().openInputStream(data.getData());ByteArrayOutputStream b=new ByteArrayOutputStream();copy(in,b);items=new JSONArray(b.toString("UTF-8"));save();toast("Backup restaurado.");home();}
     }catch(Exception e){toast("Não foi possível concluir: "+e.getMessage());}}
