@@ -42,7 +42,7 @@ https://ademirrosa.github.io/Aplicativo-Pregador-Completo/
 - Sincronização em nuvem entre dispositivos.
 - Projeção sincronizada por QR Code/código de pareamento.
 - Integração autorizada das edições exatas ARC, ARA, NVI, NBV, ACF e NVT. ARC/ARA/NVT constam no catálogo da API.Bible sob licença Standard, sujeita ao plano e aos termos; a NVI exige consulta específica à Biblica; a NBV original não deve ser confundida com a edição aberta ONBV; a ACF tem limites de citação publicados pela SBTB. A leitura integral de cada edição só será ativada com licença adequada.
-- A API.Bible informa que o uso da Bíblia completa ou do Novo Testamento da Biblica exige licença para entidade legal registrada; confirmar elegibilidade antes de solicitar NVI.
+- A Biblica informa que licenças para a Bíblia completa ou Novo Testamento são concedidas apenas a entidades legais registradas, não a indivíduos. A política também exige licença expressa para qualquer uso de conteúdo Biblica conectado a IA; como o Meu Púlpito possui assistente de IA, a autorização precisa contemplar esse recurso.
 - Integração autorizada das edições exatas ARC, ARA, NVI, NBV, ACF e NVT. O leitor não substitui essas edições por traduções livres; cada uma será ativada após confirmação de licença e fonte autorizada.
 - Integração direta com API de IA dentro do aplicativo, após configurar um serviço de backend seguro; a versão atual prepara o prompt e abre o ChatGPT, sem armazenar chaves de API.
 - Assistente para estruturar apresentações.
