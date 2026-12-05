@@ -977,6 +977,125 @@ export default function App() {
     const link = document.createElement('a'); link.href = url; link.download = 'meu-pulpito-backup.json'; link.click();
     URL.revokeObjectURL(url);
   }
+
+  function buildMessagePdf(items: Message[]) {
+    const sourceLines: string[] = [];
+    items.forEach((item, index) => {
+      if (index) sourceLines.push('', '', '------------------------------------------------------------', '');
+      sourceLines.push(item.title || 'Mensagem sem título', item.reference || 'Sem referência bíblica', '');
+      sourceLines.push('INTRODUÇÃO', item.introduction || '', '');
+      item.topics.forEach((topic, i) => {
+        sourceLines.push('TÓPICO ' + (i + 1) + ': ' + (topic.title || ''), topic.verse || '', topic.explanation || '');
+        if (topic.application) sourceLines.push('Aplicação: ' + topic.application);
+        if (topic.illustration) sourceLines.push('Ilustração: ' + topic.illustration);
+        sourceLines.push('');
+      });
+      sourceLines.push('CONCLUSÃO', item.conclusion || '');
+      if (item.notes?.trim()) sourceLines.push('', 'NOTAS PARTICULARES', item.notes);
+    });
+    const wrapped: string[] = [];
+    sourceLines.forEach(line => {
+      const words = line.split(/\s+/);
+      let current = '';
+      words.forEach(word => {
+        if (!word) return;
+        if (current && (current + ' ' + word).length > 88) {
+          wrapped.push(current); current = word;
+        } else current = current ? current + ' ' + word : word;
+      });
+      wrapped.push(current);
+    });
+    const pages: string[][] = [];
+    for (let i = 0; i < wrapped.length; i += 48) pages.push(wrapped.slice(i, i + 48));
+    if (!pages.length) pages.push(['Meu Púlpito']);
+    const pdfEscape = (value: string) => {
+      let result = '';
+      for (const char of value) {
+        const code = char.codePointAt(0) || 63;
+        let byte = code;
+        if (code > 255) {
+          const cp1252: Record<number, number> = {8364:128,8218:130,402:131,8222:132,8230:133,8224:134,8225:135,710:136,8240:137,352:138,8249:139,338:140,381:142,8216:145,8217:146,8220:147,8221:148,8226:149,8211:150,8212:151,732:152,8482:153,353:154,8250:155,339:156,382:158,376:159};
+          byte = cp1252[code] || 63;
+        }
+        if (byte === 40 || byte === 41 || byte === 92) result += '\\' + String.fromCharCode(byte);
+        else if (byte < 32 || byte > 126) result += '\\' + byte.toString(8).padStart(3, '0');
+        else result += String.fromCharCode(byte);
+      }
+      return result;
+    };
+    const objects: string[] = [];
+    const pageIds = pages.map((_, i) => 4 + i * 2);
+    objects[1] = '<< /Type /Catalog /Pages 2 0 R >>';
+    objects[2] = '<< /Type /Pages /Kids [' + pageIds.map(id => id + ' 0 R').join(' ') + '] /Count ' + pages.length + ' >>';
+    objects[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
+    pages.forEach((lines, i) => {
+      const pageId = 4 + i * 2;
+      const contentId = pageId + 1;
+      const commands = ['BT', '/F1 10 Tf', '50 790 Td', '14 TL'];
+      lines.forEach(line => commands.push('(' + pdfEscape(line) + ') Tj', 'T*'));
+      commands.push('ET');
+      const stream = commands.join('\n');
+      objects[pageId] = '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents ' + contentId + ' 0 R >>';
+      objects[contentId] = '<< /Length ' + stream.length + ' >>\nstream\n' + stream + '\nendstream';
+    });
+    let pdf = '%PDF-1.4\n';
+    const offsets = [0];
+    for (let i = 1; i < objects.length; i++) {
+      offsets[i] = pdf.length;
+      pdf += i + ' 0 obj\n' + objects[i] + '\nendobj\n';
+    }
+    const xref = pdf.length;
+    pdf += 'xref\n0 ' + objects.length + '\n0000000000 65535 f \n';
+    for (let i = 1; i < objects.length; i++) pdf += String(offsets[i]).padStart(10, '0') + ' 00000 n \n';
+    pdf += 'trailer\n<< /Size ' + objects.length + ' /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF';
+    return new Blob([new TextEncoder().encode(pdf)], { type: 'application/pdf' });
+  }
+  function downloadMessagePdf(item: Message) {
+    const blob = buildMessagePdf([item]);
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a'); link.href = url; link.download = (item.title || 'mensagem').replace(/[^a-z0-9]+/gi, '-') + '.pdf'; link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+  async function shareMessagePdfWhatsApp(item: Message) {
+    const blob = buildMessagePdf([item]);
+    const file = new File([blob], (item.title || 'mensagem') + '.pdf', { type: 'application/pdf' });
+    const text = 'Mensagem: ' + (item.title || 'Mensagem') + (item.reference ? ' — ' + item.reference : '');
+    try {
+      if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: item.title || 'Meu Púlpito', text });
+        return;
+      }
+    } catch (error) {
+      if (error instanceof Error && error.name === 'AbortError') return;
+    }
+    downloadMessagePdf(item);
+    window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener,noreferrer');
+    window.alert('O PDF foi baixado. No WhatsApp, abra a conversa e anexe o arquivo PDF baixado.');
+  }
+  function downloadAllMessagesPdf() {
+    if (!messages.length) { window.alert('Ainda não há mensagens para exportar.'); return; }
+    const blob = buildMessagePdf(messages);
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a'); link.href = url; link.download = 'meu-pulpito-biblioteca.pdf'; link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+  async function shareAllMessagesPdfWhatsApp() {
+    if (!messages.length) { window.alert('Ainda não há mensagens para compartilhar.'); return; }
+    const blob = buildMessagePdf(messages);
+    const file = new File([blob], 'meu-pulpito-biblioteca.pdf', { type: 'application/pdf' });
+    try {
+      if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: 'Biblioteca Meu Púlpito', text: 'Biblioteca de mensagens do Meu Púlpito' });
+        return;
+      }
+    } catch (error) {
+      if (error instanceof Error && error.name === 'AbortError') return;
+    }
+    downloadAllMessagesPdf();
+    window.open('https://wa.me/?text=' + encodeURIComponent('Minha biblioteca de mensagens do Meu Púlpito está em PDF.'), '_blank', 'noopener,noreferrer');
+    window.alert('O PDF da biblioteca foi baixado. No WhatsApp, abra a conversa e anexe o arquivo PDF baixado.');
+  }
+
   function exportMessageWord(item: Message) {
     const esc = (v: string) => v.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
     const body = '<h1>'+esc(item.title)+'</h1><p><b>'+esc(item.reference)+'</b></p><h2>Introdução</h2><p>'+esc(item.introduction)+'</p>' + item.topics.map((t,i)=>'<h2>Tópico '+(i+1)+': '+esc(t.title)+'</h2><p><b>'+esc(t.verse)+'</b></p><p>'+esc(t.explanation)+'</p><h3>Aplicação</h3><p>'+esc(t.application)+'</p><h3>Ilustração</h3><p>'+esc(t.illustration)+'</p>').join('') + '<h2>Conclusão</h2><p>'+esc(item.conclusion)+'</p><h2>Notas particulares</h2><p>'+esc(item.notes)+'</p>';
@@ -1001,7 +1120,7 @@ export default function App() {
     w.document.write('<html><head><meta charset="utf-8"><style>body{font:12pt Arial;margin:18mm}pre{white-space:pre-wrap;font:inherit}section{page-break-after:always}@page{size:A4;margin:18mm}</style></head><body>'+body+'<script>window.onload=()=>window.print()<\\/script></body></html>');w.document.close();
   }
   function renderExports() {
-    return <div className="page-stack"><section className="welcome-strip"><div className="welcome-strip-icon"><Download size={28}/></div><div><h3>Exportar e compartilhar</h3><p>Exporte mensagens em Word, imprima em A4 ou envie pelo WhatsApp.</p></div></section><section className="panel form-panel"><h3>Biblioteca completa · {messages.length} mensagens</h3><Button onClick={printAllMessages} disabled={!messages.length}><Printer size={16}/> Imprimir biblioteca / Salvar PDF</Button><p className="muted">Na janela de impressão, escolha Salvar como PDF para criar um único arquivo.</p></section><section className="panel form-panel"><h3>Mensagens individuais</h3>{messages.map(item=><div className="backup-history-item" key={item.id}><div className="backup-history-info"><strong>{item.title||'Mensagem sem título'}</strong><small>{item.reference}</small></div><div className="settings-actions"><Button variant="secondary" onClick={()=>exportMessageWord(item)}>Word</Button><Button variant="secondary" onClick={()=>printMessage(item)}>Imprimir / PDF</Button><Button variant="secondary" onClick={()=>shareMessageWhatsApp(item)}>WhatsApp</Button></div></div>)}</section></div>;
+    return <div className="page-stack"><section className="welcome-strip"><div className="welcome-strip-icon"><Download size={28}/></div><div><h3>Exportar e compartilhar</h3><p>Exporte mensagens em Word, imprima em A4 ou envie pelo WhatsApp.</p></div></section><section className="panel form-panel"><h3>Biblioteca completa · {messages.length} mensagens</h3><div className="settings-actions"><Button onClick={downloadAllMessagesPdf} disabled={!messages.length}><Download size={16}/> Baixar biblioteca em PDF</Button><Button variant="secondary" onClick={shareAllMessagesPdfWhatsApp} disabled={!messages.length}><MessageCircle size={16}/> Enviar PDF pelo WhatsApp</Button><Button variant="secondary" onClick={printAllMessages} disabled={!messages.length}><Printer size={16}/> Imprimir biblioteca</Button></div><p className="muted">Na janela de impressão, escolha Salvar como PDF para criar um único arquivo.</p></section><section className="panel form-panel"><h3>Mensagens individuais</h3>{messages.map(item=><div className="backup-history-item" key={item.id}><div className="backup-history-info"><strong>{item.title||'Mensagem sem título'}</strong><small>{item.reference}</small></div><div className="settings-actions"><Button variant="secondary" onClick={()=>exportMessageWord(item)}>Word</Button><Button variant="secondary" onClick={()=>downloadMessagePdf(item)}><Download size={14}/> Baixar PDF</Button><Button variant="secondary" onClick={()=>shareMessagePdfWhatsApp(item)}><MessageCircle size={14}/> WhatsApp PDF</Button><Button variant="secondary" onClick={()=>printMessage(item)}>Imprimir</Button></div></div>)}</section></div>;
   }
   async function importBackup(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]; if (!file) return;
@@ -1591,7 +1710,7 @@ export default function App() {
           <p className="message-preview">{item.introduction || item.topics[0]?.explanation || 'Abra para continuar organizando esta mensagem.'}</p>
           <div className="message-card-footer"><small>Atualizada em {formatDate(item.date)}</small><div className="card-actions"><Button variant="secondary" onClick={() => openEditor(item)}>Editar</Button><Button onClick={() => beginPreaching(item.id)}><Play size={14} /> Pregar</Button></div></div>
           <button className="slide-link" onClick={() => beginSlides(item.id)}><Presentation size={15} /> Preparar apresentação</button>
-          <div className="card-actions"><Button variant="secondary" onClick={() => exportMessageWord(item)}>Word</Button><Button variant="secondary" onClick={() => printMessage(item)}><Printer size={14}/> Imprimir</Button><Button variant="secondary" onClick={() => shareMessageWhatsApp(item)}><MessageCircle size={14}/> WhatsApp</Button></div>
+          <div className="card-actions"><Button variant="secondary" onClick={() => exportMessageWord(item)}>Word</Button><Button variant="secondary" onClick={() => downloadMessagePdf(item)}><Download size={14}/> PDF</Button><Button variant="secondary" onClick={() => shareMessagePdfWhatsApp(item)}><MessageCircle size={14}/> WhatsApp PDF</Button><Button variant="secondary" onClick={() => printMessage(item)}><Printer size={14}/> Imprimir</Button></div>
         </article>)}</div>}
     </div>;
   }
@@ -1646,7 +1765,7 @@ export default function App() {
     if (!draft) return <EmptyState icon={<FileText />} title="Nenhuma mensagem selecionada" text="Volte à biblioteca e escolha uma mensagem." />;
     return <div className="page-stack editor-page">
       <div className="editor-toolbar"><Button variant="ghost" onClick={() => setPage('messages')}><ArrowLeft size={17} /> Voltar</Button><span className="save-hint"><CheckCircle2 size={15} /> Salve para manter suas alterações</span><Button onClick={saveDraft} disabled={!draft.title.trim()}>Salvar mensagem</Button></div>
-      <section className="panel form-panel"><span className="eyebrow">EXPORTAR E COMPARTILHAR</span><h3>Esta mensagem</h3><div className="settings-actions"><Button variant="secondary" onClick={() => exportMessageWord(draft)}>Exportar Word</Button><Button variant="secondary" onClick={() => printMessage(draft)}><Printer size={16}/> Imprimir / PDF</Button><Button variant="secondary" onClick={() => shareMessageWhatsApp(draft)}><MessageCircle size={16}/> WhatsApp</Button></div><small className="muted">As notas particulares não são enviadas pelo WhatsApp.</small></section>
+      <section className="panel form-panel"><span className="eyebrow">EXPORTAR E COMPARTILHAR</span><h3>Esta mensagem</h3><div className="settings-actions"><Button variant="secondary" onClick={() => exportMessageWord(draft)}>Exportar Word</Button><Button variant="secondary" onClick={() => downloadMessagePdf(draft)}><Download size={16}/> Baixar PDF</Button><Button variant="secondary" onClick={() => shareMessagePdfWhatsApp(draft)}><MessageCircle size={16}/> WhatsApp PDF</Button><Button variant="secondary" onClick={() => printMessage(draft)}><Printer size={16}/> Imprimir</Button></div><small className="muted">As notas particulares não são enviadas pelo WhatsApp.</small></section>
       <section className="panel form-panel">
         <span className="eyebrow">IDENTIFICAÇÃO</span><h3>Informações principais</h3>
         <label className="field-label">Título da mensagem<input value={draft.title} onChange={e => updateDraft({title:e.target.value})} placeholder="Ex.: A fé que permanece" /></label>
