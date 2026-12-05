@@ -31,7 +31,6 @@ type StudyRecord = {
 
 const KEYS = { messages: 'meu-pulpito-messages-v1', events: 'meu-pulpito-events-v1', notes: 'meu-pulpito-notes-v1', verses: 'meu-pulpito-verses-v1', favorites: 'meu-pulpito-bible-favorites-v1', studies: 'meu-pulpito-studies-v1' };
 const BIBLE_API = 'https://api.midvash.com/v1';
-const ONBV_COPYRIGHT = 'Biblica® Open Nova Bíblia Viva™. Copyright © 2007, 2010 by Biblica, Inc. “Biblica” é uma marca registrada na Oficina de Patentes e Marcas dos Estados Unidos por Biblica, Inc. Usado com permissão. A obra original está disponível gratuitamente em www.biblica.com e open.bible. Licença Creative Commons Atribuição-CompartilhaIgual 4.0 Internacional (CC BY-SA 4.0). Apresentação digital derivada: conversão do formato USFM para leitura por versículos; marcações editoriais, instruções de diagramação e notas de rodapé não são exibidas. O texto dos versículos é reproduzido sem alteração de palavras. Esta apresentação é disponibilizada sob a mesma licença CC BY-SA 4.0.';
 const OPEN_BIBLE_VERSIONS = [
   { id: 'alm1911', label: 'Almeida 1911', short: 'ALM1911', testament: 'both', books: 66, chapters: 1189, license: 'Domínio público', source: 'https://api.midvash.com/v1/versions/alm1911', description: 'Edição histórica de João Ferreira de Almeida, com grafia da época.' },
   { id: 'almeida-livre', label: 'Bíblia Livre (Almeida 1819)', short: 'BL', testament: 'both', books: 66, chapters: 1189, license: 'CC BY 4.0 Brasil', source: 'https://api.midvash.com/v1/versions/almeida-livre', description: 'Atualizada a partir da tradução de 1819; exige atribuição.' },
@@ -1153,8 +1152,8 @@ export default function App() {
                 </div>;
               })}
           </div>
-          {actualVersion === 'onbv' ? <div className="bible-copyright"><strong>Crédito e licença da tradução principal</strong><p>{ONBV_COPYRIGHT}</p><a href="https://open.bible/bibles/biblica-open-nova-b%C3%ADblia-viva-2007" target="_blank" rel="noreferrer">Consultar fonte e licença oficial <ChevronRight size={13} /></a></div> : chapterMeta?.copyright && <div className="bible-copyright"><strong>Crédito e licença da tradução principal</strong><p>{chapterMeta.copyright}</p></div>}
-          {compareEnabled && (compareVersion === 'onbv' ? <div className="bible-copyright"><strong>Crédito e licença da tradução comparada</strong><p>{ONBV_COPYRIGHT}</p><a href="https://open.bible/bibles/biblica-open-nova-b%C3%ADblia-viva-2007" target="_blank" rel="noreferrer">Consultar fonte e licença oficial <ChevronRight size={13} /></a></div> : compareMeta?.copyright && <div className="bible-copyright"><strong>Crédito e licença da tradução comparada</strong><p>{compareMeta.copyright}</p></div>)}
+          {chapterMeta?.copyright && <div className="bible-copyright"><strong>Crédito e licença da tradução principal</strong><p>{chapterMeta.copyright}</p>{actualVersionInfo?.source && <a href={actualVersionInfo.source} target="_blank" rel="noreferrer">Consultar fonte e licença oficial <ChevronRight size={13} /></a>}</div>}
+          {compareEnabled && compareMeta?.copyright && <div className="bible-copyright"><strong>Crédito e licença da tradução comparada</strong><p>{compareMeta.copyright}</p>{OPEN_BIBLE_VERSIONS.find(item => item.id === compareVersion)?.source && <a href={OPEN_BIBLE_VERSIONS.find(item => item.id === compareVersion)?.source} target="_blank" rel="noreferrer">Consultar fonte e licença oficial <ChevronRight size={13} /></a>}</div>}
           {chapterMeta?.versionNotice && <div className="reader-error">A fonte informou uma substituição de tradução: {chapterMeta.versionNotice.message}</div>}
         </div>}
       </section>
