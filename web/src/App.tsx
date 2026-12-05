@@ -281,6 +281,11 @@ export default function App() {
   useEffect(() => { localStorage.setItem('meu-pulpito-reader-night-v1', JSON.stringify(readerNightMode)); }, [readerNightMode]);
   useEffect(() => { localStorage.setItem('meu-pulpito-reader-font-v1', JSON.stringify(readerFontSize)); }, [readerFontSize]);
   useEffect(() => { localStorage.setItem('meu-pulpito-marked-verses-v1', JSON.stringify(markedBibleVerses)); }, [markedBibleVerses]);
+  useEffect(() => {
+    if (page !== 'bible' || chapterLoading || !chapterData || focusVerseStart === null) return;
+    const target = document.getElementById('bible-verse-' + focusVerseStart);
+    target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [page, chapterLoading, chapterData, focusVerseStart]);
   useEffect(() => { localStorage.setItem(KEYS.favorites, JSON.stringify(favoriteVerses)); }, [favoriteVerses]);
   useEffect(() => { localStorage.setItem('meu-pulpito-favorite-folders-v1', JSON.stringify(favoriteFolders)); }, [favoriteFolders]);
   useEffect(() => { localStorage.setItem(KEYS.studies, JSON.stringify(savedStudies)); }, [savedStudies]);
@@ -1600,7 +1605,7 @@ export default function App() {
           <label className="field-label">Ir diretamente para uma referência
             <input value={referenceInput} onChange={e => { setReferenceInput(e.target.value); if (referenceError) setReferenceError(''); }} onKeyDown={e => { if (e.key === 'Enter') void goToBibleReference(); }} placeholder="Ex.: Mateus 6:5-15 ou Mateus 6 5 15" />
           </label>
-          <Button variant="secondary" onClick={() => void goToBibleReference()} disabled={!booksLoaded}><Search size={16} /> Localizar</Button>
+          <Button variant="secondary" onClick={() => void goToBibleReference()} disabled={!booksLoaded}><Search size={16} /> Localizar e ir</Button>
         </div>
         {referenceError && <p className="reader-error">{referenceError}</p>}
         <div className="reader-tools-row">
