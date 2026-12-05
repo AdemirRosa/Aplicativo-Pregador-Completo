@@ -56,7 +56,7 @@ const BIBLE_VERSIONS = [
   {
     id: 'NVI', name: 'Nova Versão Internacional', owner: 'Biblica, Inc.',
     status: 'Autorização específica da Biblica',
-    access: 'A NVI é protegida. A Biblica informa que licenças para a Bíblia completa ou Novo Testamento são concedidas a entidades legais registradas; precisamos confirmar a elegibilidade do projeto pessoal antes de integrar.',
+    access: 'A NVI é protegida. A Biblica informa que licenças para a Bíblia completa ou Novo Testamento só são concedidas a entidades legais registradas, não a indivíduos. A política também exige licença expressa para qualquer uso de conteúdo Biblica conectado a IA. Como o Meu Púlpito tem assistente de IA, a autorização precisa tratar desse recurso; a versão integral não será ativada sem confirmação escrita.',
     permissionUrl: 'https://www.biblica.com/permission-request-form/', permissionLabel: 'Solicitar autorização à Biblica',
     contactUrl: 'https://www.biblica.com/permissions/', contactLabel: 'Ver regras de licenciamento'
   },
