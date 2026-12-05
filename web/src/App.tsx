@@ -1602,8 +1602,8 @@ export default function App() {
       setDraftVerseText(''); setDraftVerseStatus(''); setDraftVerseLoadedReference('');
       return;
     }
-    const raw = draft.reference.trim().replace(/\\s+/g, ' ');
-    const plain = raw.match(/^(.+?)\\s+(\\d+)\\s+(\\d+)(?:\\s+(\\d+))?$/);
+    const raw = draft.reference.trim().replace(/\s+/g, ' ');
+    const plain = raw.match(/^(.+?)\s+(\d+)\s+(\d+)(?:\s+(\d+))?$/);
     const query = plain ? plain[1] + ' ' + plain[2] + ':' + plain[3] + (plain[4] ? '-' + plain[4] : '') : raw;
     const controller = new AbortController();
     const timer = window.setTimeout(async () => {
