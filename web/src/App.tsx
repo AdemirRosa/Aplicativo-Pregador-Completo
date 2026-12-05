@@ -393,16 +393,25 @@ export default function App() {
   }
 
   function normalizeBibleSearchText(value: string) {
-    return value.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLocaleLowerCase('pt-BR');
+    return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
   }
 
   function matchesWholeBibleSearch(text: string, terms: string[]) {
     const normalizedText = normalizeBibleSearchText(text);
     return terms.every(term => {
-      const escapedTerm = term.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\  async function searchWholeBible() {
+      const wholeWord = new RegExp('(^|[^a-z0-9])' + term + '($|[^a-z0-9])');
+      return wholeWord.test(normalizedText);
+    });
+  }
+
+  async function searchWholeBible() {
     const query = wholeBibleSearchQuery.trim();
-    if (query.length < 2) {
-      setWholeBibleSearchError('Digite pelo menos duas letras para pesquisar.');
+    const terms = normalizeBibleSearchText(query)
+      .split(/\s+/)
+      .map(term => term.replace(/[^a-z0-9]/g, ''))
+      .filter(Boolean);
+    if (query.length < 2 || terms.length === 0) {
+      setWholeBibleSearchError('Digite uma palavra ou expressão válida com pelo menos duas letras.');
       setWholeBibleSearchDone(false);
       return;
     }
@@ -418,52 +427,12 @@ export default function App() {
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload?.msg || 'O serviço de pesquisa não respondeu corretamente.');
-      const results = Array.isArray(payload.verses) ? payload.verses as BibleTextSearchResult[] : [];
-      setWholeBibleSearchResults(results);
-      setWholeBibleSearchTotal(Number(payload.occurrence ?? results.length));
-      setWholeBibleSearchDone(true);
-    } catch (error) {
-      setWholeBibleSearchResults([]);
-      setWholeBibleSearchTotal(0);
-      setWholeBibleSearchError(error instanceof Error ? error.message : 'Não foi possível pesquisar agora. Tente novamente.');
-    } finally {
-      setWholeBibleSearchLoading(false);
-    }
-  }');
-      const wholeWord = new RegExp('(^|[^a-z0-9])' + escapedTerm + '($|[^a-z0-9])');
-      return wholeWord.test(normalizedText);
-    });
-  }
-
-  async function searchWholeBible() {
-    const query = wholeBibleSearchQuery.trim();
-    const terms = normalizeBibleSearchText(query)
-      .split(/\\s+/)
-      .map(term => term.replace(/^[^a-z0-9]+|[^a-z0-9]+$/g, ''))
-      .filter(Boolean);
-    if (query.length < 2 || terms.length === 0) {
-      setWholeBibleSearchError('Digite uma palavra ou expressão válida com pelo menos duas letras.');
-      setWholeBibleSearchDone(false);
-      return;
-    }
-    setWholeBibleSearchLoading(true);
-    setWholeBibleSearchError('');
-    setWholeBibleSearchDone(false);
-    setWholeBibleSearchVisibleCount(40);
-    try {
-      const response = await fetch(BIBLE_SEARCH_API + '/verses/search', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-        body: JSON.stringify({ version: BIBLE_SEARCH_VERSION, search: query })
-      });
-      const payload = await response.json();
-      if (!response.ok) throw new Error(payload?.msg || 'O serviço de pesquisa não respondeu corretamente.');
       if (!Array.isArray(payload.verses)) {
         throw new Error('A fonte bíblica retornou uma resposta em formato inesperado.');
       }
 
-      // A API faz busca por trecho (LIKE). Aqui exigimos palavras inteiras para
-      // não confundir "amor" com "amoroso", "amores" ou outras palavras maiores.
+      // A API procura trechos de texto. O Meu Púlpito confirma palavras inteiras
+      // para não misturar "amor" com "amoroso", "amores" ou palavras semelhantes.
       const seen = new Set<string>();
       const results = (payload.verses as BibleTextSearchResult[])
         .filter(item =>
