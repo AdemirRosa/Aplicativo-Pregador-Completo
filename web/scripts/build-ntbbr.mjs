@@ -152,8 +152,8 @@ if (!copyrightPage.toLowerCase().includes('bibliatodo')) {
 }
 
 const books = CANONICAL_BOOKS.map(([code, slug, nameEn, testament]) => {
-  const filename = [...files.keys()].find(name => /\.usfm$/i.test(name) && name.includes('porbrntbt') && name.includes('-' + code)) || [...files.keys()].find(name => name.endsWith('porbrntbt.usfm') && files.get(name).includes('\\id ' + code));
-  if (!filename) throw new Error('Livro ausente na fonte NTB-BR: ' + code + '. Arquivos ZIP: ' + [...files.keys()].slice(0,140).join(', '));
+  const filename = files.has(code + '.usfm') ? code + '.usfm' : [...files.keys()].find(name => name.endsWith('/' + code + '.usfm'));
+  if (!filename) throw new Error('Livro ausente na fonte NTB-BR: ' + code);
   const usfm = files.get(filename);
   const id = usfm.match(/\\id\s+([A-Z0-9]{3})/);
   const name = usfm.match(/\\toc1\s+([^\r\n]+)/);
