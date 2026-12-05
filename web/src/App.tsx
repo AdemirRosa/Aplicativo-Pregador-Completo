@@ -7,7 +7,7 @@ import {
   Search, Settings, Trash2, Upload, X, Star, Copy, GraduationCap, Sparkles
 } from 'lucide-react';
 
-type Page = 'home' | 'messages' | 'editor' | 'bible' | 'favorites' | 'studies' | 'agenda' | 'notes' | 'settings' | 'preach' | 'slides';
+type Page = 'home' | 'messages' | 'editor' | 'bible' | 'favorites' | 'artstudio' | 'studies' | 'agenda' | 'notes' | 'settings' | 'preach' | 'slides';
 type Topic = { id: string; title: string; verse: string; explanation: string; application: string; illustration: string };
 type Message = {
   id: string; title: string; reference: string; date: string; category: string;
@@ -119,6 +119,7 @@ const navItems: { id: Page; label: string; icon: ReactNode }[] = [
   { id: 'messages', label: 'Minhas mensagens', icon: <FileText size={19} /> },
   { id: 'bible', label: 'Bíblia e referências', icon: <BookOpen size={19} /> },
   { id: 'favorites', label: 'Versículos favoritos', icon: <Star size={19} /> },
+  { id: 'artstudio', label: 'Artes para pregação', icon: <Sparkles size={19} /> },
   { id: 'studies', label: 'Estudos bíblicos', icon: <GraduationCap size={19} /> },
   { id: 'agenda', label: 'Agenda', icon: <CalendarDays size={19} /> },
   { id: 'notes', label: 'Anotações', icon: <NotebookPen size={19} /> }
@@ -177,6 +178,17 @@ export default function App() {
   const [shareChurchName, setShareChurchName] = useState('');
   const [shareTheme, setShareTheme] = useState('oliva');
   const [shareImageData, setShareImageData] = useState('');
+  const [artTitle, setArtTitle] = useState('Uma palavra para o seu coração');
+  const [artSubtitle, setArtSubtitle] = useState('');
+  const [artReference, setArtReference] = useState('');
+  const [artVerseText, setArtVerseText] = useState('');
+  const [artFooter, setArtFooter] = useState('');
+  const [artTheme, setArtTheme] = useState('oliva');
+  const [artBackgroundImage, setArtBackgroundImage] = useState('');
+  const [artLogoImage, setArtLogoImage] = useState('');
+  const [artPreview, setArtPreview] = useState('');
+  const [artMessageId, setArtMessageId] = useState('');
+  const [artGenerating, setArtGenerating] = useState(false);
   const [wholeBibleSearchQuery, setWholeBibleSearchQuery] = useState('');
   const [wholeBibleSearchVersion, setWholeBibleSearchVersion] = useState<string>('almeida-livre');
   const [wholeBibleSearchCopyright, setWholeBibleSearchCopyright] = useState('');
@@ -587,7 +599,7 @@ export default function App() {
   }, [chapterData, chapterSearch]);
   const pageTitle: Record<Page, string> = {
     home: 'Painel inicial', messages: 'Minhas mensagens', editor: draft?.id && messages.some(m => m.id === draft.id) ? 'Editar mensagem' : 'Nova mensagem',
-    bible: 'Bíblia e referências', favorites: 'Versículos favoritos', studies: 'Estudos bíblicos', agenda: 'Agenda de pregações', notes: 'Minhas anotações', settings: 'Configurações',
+    bible: 'Bíblia e referências', favorites: 'Versículos favoritos', artstudio: 'Artes para pregação', studies: 'Estudos bíblicos', agenda: 'Agenda de pregações', notes: 'Minhas anotações', settings: 'Configurações',
     preach: 'Modo pregação', slides: 'Apresentação'
   };
 
@@ -1563,6 +1575,199 @@ export default function App() {
     }
   }
 
+  function readArtImage(event: ChangeEvent<HTMLInputElement>, setter: (value: string) => void) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      window.alert('Escolha um arquivo de imagem.');
+      event.target.value = '';
+      return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      window.alert('A imagem deve ter até 8 MB.');
+      event.target.value = '';
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      setter(typeof reader.result === 'string' ? reader.result : '');
+      setArtPreview('');
+    };
+    reader.onerror = () => window.alert('Não foi possível carregar essa imagem.');
+    reader.readAsDataURL(file);
+    event.target.value = '';
+  }
+
+  function useMessageForArt(messageId: string) {
+    setArtMessageId(messageId);
+    const item = messages.find(message => message.id === messageId);
+    if (!item) return;
+    setArtTitle(item.title || 'Uma palavra para o seu coração');
+    setArtSubtitle(item.introduction || '');
+    setArtReference(item.reference || '');
+    setArtVerseText(item.topics.map(topic => [topic.verse, topic.explanation].filter(Boolean).join('\n')).filter(Boolean).join('\n\n'));
+    setArtPreview('');
+  }
+
+  async function generateSermonArt() {
+    setArtGenerating(true);
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1080;
+      canvas.height = 1350;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('Canvas indisponível');
+      const palettes: Record<string, { top: string; bottom: string; accent: string; text: string }> = {
+        oliva: { top: '#172d27', bottom: '#526b50', accent: '#d8c58b', text: '#fffdf5' },
+        azul: { top: '#142b49', bottom: '#47718a', accent: '#e8c98a', text: '#fffdf7' },
+        vinho: { top: '#351c2b', bottom: '#80505a', accent: '#e7c8a0', text: '#fffaf4' },
+        areia: { top: '#f5efdf', bottom: '#d8c5a5', accent: '#92784e', text: '#342f27' }
+      };
+      const palette = palettes[artTheme] || palettes.oliva;
+      const gradient = ctx.createLinearGradient(0, 0, 1080, 1350);
+      gradient.addColorStop(0, palette.top);
+      gradient.addColorStop(1, palette.bottom);
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, 1080, 1350);
+      const loadImage = (src: string) => new Promise<HTMLImageElement>((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = src;
+      });
+      if (artBackgroundImage) {
+        const bg = await loadImage(artBackgroundImage);
+        const scale = Math.max(canvas.width / bg.width, canvas.height / bg.height);
+        const width = bg.width * scale;
+        const height = bg.height * scale;
+        ctx.drawImage(bg, (canvas.width - width) / 2, (canvas.height - height) / 2, width, height);
+        ctx.fillStyle = artTheme === 'areia' ? 'rgba(28, 23, 17, .43)' : 'rgba(8, 17, 19, .56)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
+      ctx.strokeStyle = palette.accent;
+      ctx.globalAlpha = .3;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(930, 160, 180, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(120, 1200, 210, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = palette.accent;
+      ctx.fillRect(92, 92, 86, 5);
+      if (artLogoImage) {
+        const logo = await loadImage(artLogoImage);
+        const maxW = 132, maxH = 132;
+        const scale = Math.min(maxW / logo.width, maxH / logo.height);
+        const w = logo.width * scale, h = logo.height * scale;
+        ctx.drawImage(logo, 856, 76, w, h);
+      }
+      ctx.fillStyle = palette.text;
+      ctx.textAlign = 'left';
+      ctx.font = '600 25px Arial, sans-serif';
+      ctx.fillText('MEU PÚLPITO', 92, 150);
+      const wrapText = (text: string, font: string, maxWidth: number) => {
+        ctx.font = font;
+        const lines: string[] = [];
+        for (const paragraph of text.split('\n')) {
+          if (!paragraph.trim()) { lines.push(''); continue; }
+          let line = '';
+          for (const word of paragraph.split(/\s+/)) {
+            const candidate = line ? line + ' ' + word : word;
+            if (ctx.measureText(candidate).width > maxWidth && line) {
+              lines.push(line);
+              line = word;
+            } else line = candidate;
+          }
+          if (line) lines.push(line);
+        }
+        return lines;
+      };
+      const titleLines = wrapText(artTitle.trim() || 'Uma palavra para o seu coração', '700 58px Georgia, serif', 890);
+      let y = 330;
+      ctx.fillStyle = palette.accent;
+      ctx.font = '700 58px Georgia, serif';
+      for (const line of titleLines.slice(0, 3)) {
+        ctx.fillText(line, 92, y, 890);
+        y += 72;
+      }
+      if (artSubtitle.trim()) {
+        const subLines = wrapText(artSubtitle.trim(), '400 30px Arial, sans-serif', 890);
+        ctx.fillStyle = palette.text;
+        ctx.globalAlpha = .94;
+        ctx.font = '400 30px Arial, sans-serif';
+        for (const line of subLines.slice(0, 3)) {
+          y += 52;
+          ctx.fillText(line, 92, y, 890);
+        }
+        ctx.globalAlpha = 1;
+      }
+      if (artVerseText.trim()) {
+        y += 76;
+        ctx.fillStyle = palette.text;
+        let fontSize = 38;
+        let verseLines = wrapText(artVerseText.trim(), '400 ' + fontSize + 'px Georgia, serif', 890);
+        while (verseLines.length * fontSize * 1.42 > 430 && fontSize > 26) {
+          fontSize -= 2;
+          verseLines = wrapText(artVerseText.trim(), '400 ' + fontSize + 'px Georgia, serif', 890);
+        }
+        ctx.font = '400 ' + fontSize + 'px Georgia, serif';
+        for (const line of verseLines.slice(0, 11)) {
+          y += fontSize * 1.42;
+          ctx.fillText(line, 92, y, 890);
+        }
+      }
+      if (artReference.trim()) {
+        ctx.fillStyle = palette.accent;
+        ctx.font = '700 32px Arial, sans-serif';
+        ctx.fillText(artReference.trim(), 92, 1160, 890);
+      }
+      ctx.fillStyle = palette.text;
+      ctx.globalAlpha = .92;
+      ctx.font = '600 25px Arial, sans-serif';
+      ctx.fillText((artFooter.trim() || 'COMPARTILHE A PALAVRA').toLocaleUpperCase('pt-BR'), 92, 1250, 890);
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = palette.accent;
+      ctx.fillRect(92, 1280, 896, 3);
+      setArtPreview(canvas.toDataURL('image/png'));
+    } catch {
+      window.alert('Não foi possível gerar a arte. Verifique as imagens escolhidas e tente novamente.');
+    } finally {
+      setArtGenerating(false);
+    }
+  }
+
+  function downloadSermonArt() {
+    if (!artPreview) return;
+    const link = document.createElement('a');
+    link.href = artPreview;
+    link.download = 'meu-pulpito-arte-pregacao.png';
+    link.click();
+  }
+
+  function renderArtStudio() {
+    return <div className="page-stack">
+      <section className="welcome-strip"><div className="welcome-strip-icon"><Sparkles size={28} /></div><div><h3>Crie artes para divulgar suas pregações</h3><p>Monte uma imagem vertical com tema, versículo, referência, logomarca da igreja e foto de fundo. A arte é criada no próprio dispositivo.</p></div></section>
+      <section className="panel form-panel art-studio-panel">
+        <span className="eyebrow">COMECE PELO SEU CONTEÚDO</span>
+        <label className="field-label">Usar uma mensagem já salva (opcional)<select value={artMessageId} onChange={e => useMessageForArt(e.target.value)}><option value="">Criar arte do zero</option>{messages.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}</select></label>
+        <label className="field-label">Título principal<input value={artTitle} onChange={e => { setArtTitle(e.target.value); setArtPreview(''); }} placeholder="Ex.: Deus renova suas forças" /></label>
+        <label className="field-label">Texto complementar<textarea rows={2} value={artSubtitle} onChange={e => { setArtSubtitle(e.target.value); setArtPreview(''); }} placeholder="Convite, tema da pregação ou mensagem curta..." /></label>
+        <label className="field-label">Versículo ou texto bíblico<textarea rows={5} value={artVerseText} onChange={e => { setArtVerseText(e.target.value); setArtPreview(''); }} placeholder="Digite o texto bíblico que deseja destacar..." /></label>
+        <label className="field-label">Referência bíblica<input value={artReference} onChange={e => { setArtReference(e.target.value); setArtPreview(''); }} placeholder="Ex.: Isaías 40:31" /></label>
+        <label className="field-label">Nome da igreja / rodapé<input value={artFooter} onChange={e => { setArtFooter(e.target.value); setArtPreview(''); }} placeholder="Ex.: Universal Catu III - Aruanha" /></label>
+        <label className="field-label">Modelo de cores<select value={artTheme} onChange={e => { setArtTheme(e.target.value); setArtPreview(''); }}><option value="oliva">Verde oliva e dourado</option><option value="azul">Azul profundo e dourado</option><option value="vinho">Vinho elegante</option><option value="areia">Areia clássico</option></select></label>
+        <div className="art-upload-grid">
+          <label className="field-label">Foto de fundo (opcional)<input type="file" accept="image/*" onChange={e => readArtImage(e, setArtBackgroundImage)} /><small>JPG ou PNG, até 8 MB. A imagem será ajustada ao formato vertical.</small>{artBackgroundImage && <button type="button" className="text-link" onClick={() => { setArtBackgroundImage(''); setArtPreview(''); }}>Remover foto de fundo</button>}</label>
+          <label className="field-label">Logomarca da igreja (opcional)<input type="file" accept="image/*" onChange={e => readArtImage(e, setArtLogoImage)} /><small>PNG transparente recomendado, até 8 MB.</small>{artLogoImage && <button type="button" className="text-link" onClick={() => { setArtLogoImage(''); setArtPreview(''); }}>Remover logomarca</button>}</label>
+        </div>
+        <div className="settings-actions"><Button onClick={() => void generateSermonArt()} disabled={artGenerating}><Sparkles size={16} /> {artGenerating ? 'Gerando arte...' : 'Gerar prévia da arte'}</Button></div>
+        {artPreview && <div className="art-studio-preview"><img src={artPreview} alt="Prévia da arte para pregação" /><div className="settings-actions"><Button onClick={downloadSermonArt}><Download size={16} /> Baixar PNG</Button><Button variant="secondary" onClick={() => { setShareImageData(artPreview); void shareFavoriteImage(); }}><Upload size={16} /> Compartilhar</Button></div></div>}
+      </section>
+    </div>;
+  }
+
   function renderFavorites() {
     const filteredFavorites = favoriteVerses.filter(item => activeFavoriteFolder === 'Todas' || (item.folder || 'Geral') === activeFavoriteFolder);
     return <div className="page-stack">
@@ -1634,6 +1839,7 @@ export default function App() {
         {page === 'slides' && renderSlides()}
         {page === 'bible' && renderBible()}
         {page === 'favorites' && renderFavorites()}
+        {page === 'artstudio' && renderArtStudio()}
         {page === 'studies' && renderStudies()}
         {page === 'agenda' && renderAgenda()}
         {page === 'notes' && renderNotes()}
