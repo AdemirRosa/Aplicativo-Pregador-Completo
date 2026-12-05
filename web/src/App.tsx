@@ -392,7 +392,14 @@ export default function App() {
     }
   }
 
-  async function searchWholeBible() {
+  function normalizeBibleSearchText(value: string) {
+    return value.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLocaleLowerCase('pt-BR');
+  }
+
+  function matchesWholeBibleSearch(text: string, terms: string[]) {
+    const normalizedText = normalizeBibleSearchText(text);
+    return terms.every(term => {
+      const escapedTerm = term.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\  async function searchWholeBible() {
     const query = wholeBibleSearchQuery.trim();
     if (query.length < 2) {
       setWholeBibleSearchError('Digite pelo menos duas letras para pesquisar.');
@@ -414,6 +421,71 @@ export default function App() {
       const results = Array.isArray(payload.verses) ? payload.verses as BibleTextSearchResult[] : [];
       setWholeBibleSearchResults(results);
       setWholeBibleSearchTotal(Number(payload.occurrence ?? results.length));
+      setWholeBibleSearchDone(true);
+    } catch (error) {
+      setWholeBibleSearchResults([]);
+      setWholeBibleSearchTotal(0);
+      setWholeBibleSearchError(error instanceof Error ? error.message : 'Não foi possível pesquisar agora. Tente novamente.');
+    } finally {
+      setWholeBibleSearchLoading(false);
+    }
+  }');
+      const wholeWord = new RegExp('(^|[^a-z0-9])' + escapedTerm + '($|[^a-z0-9])');
+      return wholeWord.test(normalizedText);
+    });
+  }
+
+  async function searchWholeBible() {
+    const query = wholeBibleSearchQuery.trim();
+    const terms = normalizeBibleSearchText(query)
+      .split(/\\s+/)
+      .map(term => term.replace(/^[^a-z0-9]+|[^a-z0-9]+$/g, ''))
+      .filter(Boolean);
+    if (query.length < 2 || terms.length === 0) {
+      setWholeBibleSearchError('Digite uma palavra ou expressão válida com pelo menos duas letras.');
+      setWholeBibleSearchDone(false);
+      return;
+    }
+    setWholeBibleSearchLoading(true);
+    setWholeBibleSearchError('');
+    setWholeBibleSearchDone(false);
+    setWholeBibleSearchVisibleCount(40);
+    try {
+      const response = await fetch(BIBLE_SEARCH_API + '/verses/search', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({ version: BIBLE_SEARCH_VERSION, search: query })
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload?.msg || 'O serviço de pesquisa não respondeu corretamente.');
+      if (!Array.isArray(payload.verses)) {
+        throw new Error('A fonte bíblica retornou uma resposta em formato inesperado.');
+      }
+
+      // A API faz busca por trecho (LIKE). Aqui exigimos palavras inteiras para
+      // não confundir "amor" com "amoroso", "amores" ou outras palavras maiores.
+      const seen = new Set<string>();
+      const results = (payload.verses as BibleTextSearchResult[])
+        .filter(item =>
+          item &&
+          typeof item.text === 'string' &&
+          item.text.length > 0 &&
+          item.book &&
+          typeof item.book.name === 'string' &&
+          item.book.name.trim().length > 0 &&
+          Number.isInteger(item.chapter) &&
+          Number.isInteger(item.number)
+        )
+        .filter(item => matchesWholeBibleSearch(item.text, terms))
+        .filter(item => {
+          const key = (item.book.abbrev?.pt || item.book.name) + '-' + item.chapter + '-' + item.number;
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+
+      setWholeBibleSearchResults(results);
+      setWholeBibleSearchTotal(results.length);
       setWholeBibleSearchDone(true);
     } catch (error) {
       setWholeBibleSearchResults([]);
@@ -824,7 +896,7 @@ export default function App() {
         <label className="field-label">O que deseja pesquisar?
           <input value={wholeBibleSearchQuery} onChange={e => setWholeBibleSearchQuery(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') void searchWholeBible(); }} placeholder="Ex.: fé, esperança, amor, perdão..." />
         </label>
-        <p className="muted">A busca percorre os versículos da Bíblia Livre (BLIVRE). Quando você digitar mais de uma palavra, os resultados precisam conter todas elas. Esta tradução é usada apenas como fonte aberta de pesquisa; não substitui ARC, ARA, NVI, NBV, ACF ou NVT.</p>
+        <p className="muted">A busca percorre a Bíblia Livre (BLIVRE) e confere palavras inteiras, sem diferenciar maiúsculas, minúsculas ou acentos. Em expressões com mais de uma palavra, todas precisam aparecer no versículo. Assim, “amor” não inclui “amoroso” nem “amores”. Esta fonte aberta serve para pesquisa e não substitui ARC, ARA, NVI, NBV, ACF ou NVT.</p>
         <div className="settings-actions"><Button onClick={() => void searchWholeBible()} disabled={wholeBibleSearchLoading || wholeBibleSearchQuery.trim().length < 2}><Search size={16} /> {wholeBibleSearchLoading ? 'Pesquisando...' : 'Pesquisar em toda a Bíblia'}</Button><Button variant="ghost" onClick={() => { setWholeBibleSearchQuery(''); setWholeBibleSearchResults([]); setWholeBibleSearchTotal(0); setWholeBibleSearchDone(false); setWholeBibleSearchError(''); }}>Limpar</Button></div>
         {wholeBibleSearchLoading && <div className="reader-loading"><span className="loading-spinner" /> Pesquisando nos 66 livros...</div>}
         {wholeBibleSearchError && <div className="reader-error-panel"><strong>Não foi possível concluir a pesquisa.</strong><p>{wholeBibleSearchError}</p><Button variant="secondary" onClick={() => void searchWholeBible()}>Tentar novamente</Button></div>}
