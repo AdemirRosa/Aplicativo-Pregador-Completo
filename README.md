@@ -17,11 +17,11 @@ Aplicativo pessoal para organizar mensagens, estudos bíblicos e a preparação 
 - Prévia de apresentação em slides.
 - Catálogo das seis traduções solicitadas (ARC, ARA, NVI, NBV, ACF e NVT), com situação de licenciamento, titular identificado e links oficiais para consulta ou pedido de autorização. As edições protegidas só serão ativadas no leitor após a confirmação da licença e de uma fonte autorizada.
 - A edição Biblica® Open Nova Bíblia Viva 2007 (ONBV) está integrada ao leitor com texto local completo, comparação e pesquisa em toda a Bíblia. O arquivo oficial USFM é convertido durante o build, com SHA-256 fixado e validado contra o ZIP conferido; o processo verifica 66 livros, 1.189 capítulos e 31.105 versículos. A fonte Open.Bible informa Creative Commons Atribuição-CompartilhaIgual 4.0 Internacional (CC BY-SA 4.0), copyright © 2007, 2010 Biblica, Inc. O leitor exibe os créditos e o link oficial; o arquivo ONBV é armazenado em cache após o primeiro acesso para leitura offline. A edição aberta ONBV não é apresentada como automaticamente idêntica à edição comercial NBV.
-- Leitor bíblico conectado à API aberta Midvash para traduções compatíveis e à edição local ONBV: lista de livros, navegação por capítulos, busca por referência, filtro de palavras no capítulo, comparação entre traduções abertas e favoritos. A ONBV é carregada do arquivo oficial convertido e pode ser lida offline depois do primeiro acesso.
-- Pesquisa textual em toda a Bíblia usando a edição Bíblia Livre (BLIVRE), identificada como domínio público no catálogo de origem; os resultados mostram livro, capítulo e versículo e podem iniciar um estudo temático.
+- Leitor bíblico conectado à API aberta Midvash para ALM1911, BL, BLPT, BPM, NVA e TFT, e aos arquivos locais oficiais ONBV e JFAAL: lista de livros, navegação por capítulos, busca por referência, filtro de palavras no capítulo, comparação entre traduções abertas e favoritos. BLPT e TFT exibem somente os 27 livros do Novo Testamento.
+- Pesquisa textual em todas as traduções abertas integradas: a pesquisa local percorre ONBV e JFAAL; nas versões da Midvash, os capítulos são consultados em lotes de até 50 referências. A busca confirma palavras inteiras e limita BLPT/TFT ao Novo Testamento.
 - Biblioteca de estudos bíblicos organizada por tema, referência e método, com edição, busca e conversão de estudo em esboço de pregação.
 - Assistente de estudo: prepara um roteiro de pesquisa para copiar no ChatGPT; a resposta pode ser colada no estudo e guardada no dispositivo.
-- Traduções abertas identificadas no leitor: Bíblia Livre (Almeida 1819), Biblica® Open Nova Bíblia Viva 2007 (ONBV), Bíblia Nova Versão de Acesso Livre (NVA) e Bíblia Portuguesa Mundial (BPM). A pesquisa em toda a Bíblia pode usar BLIVRE ou ONBV; para ONBV, os resultados são pesquisados localmente no texto oficial e incluem a atribuição CC BY-SA 4.0.
+- Traduções abertas integradas no leitor: Almeida 1911 (ALM1911), Bíblia Livre (BL), Bíblia Livre Para Todos (BLPT, somente NT), Bíblia Portuguesa Mundial (BPM), João Ferreira de Almeida Atualizada Livre (JFAAL), Bíblia Nova Versão de Acesso Livre (NVA), Biblica® Open Nova Bíblia Viva 2007 (ONBV) e Tradução para Tradutores (TFT, somente NT). A Nova Tradução BibliaTodo (NTB-BR) está catalogada como opção de distribuição digital gratuita, mas aguarda importação do arquivo oficial para entrar no seletor.
 - Cache local dos livros e capítulos já consultados para leitura offline posterior.
 - Caderno pessoal de referências bíblicas, identificando a tradução associada a cada anotação.
 - Agenda de compromissos.
@@ -29,6 +29,27 @@ Aplicativo pessoal para organizar mensagens, estudos bíblicos e a preparação 
 - Backup e restauração em arquivo JSON.
 - Dados salvos localmente no navegador/dispositivo.
 
+
+
+### Catálogo de traduções gratuitas em português
+
+| Sigla | Tradução | Cobertura | Licença/condição |
+|---|---|---|---|
+| ALM1911 | Almeida 1911 | 66 livros | Domínio público |
+| BL | Bíblia Livre (Almeida 1819) | 66 livros | CC BY 4.0 Brasil |
+| BLPT | Bíblia Livre Para Todos | 27 livros — somente NT | CC BY-SA 4.0 |
+| BPM | Bíblia Portuguesa Mundial | 66 livros | Domínio público |
+| JFAAL | João Ferreira de Almeida Atualizada Livre | 66 livros | CC BY 3.0 Brasil |
+| NVA | Bíblia Nova Versão de Acesso Livre | 66 livros | CC BY-SA 4.0 |
+| ONBV | Biblica® Open Nova Bíblia Viva 2007 | 66 livros | CC BY-SA 4.0 |
+| TFT | A Bíblia Sagrada, Tradução para Tradutores | 27 livros — somente NT | CC BY-SA 4.0 |
+| NTB-BR | Nova Tradução BibliaTodo | 66 livros | Acordo gratuito de uso e distribuição digital; importação pendente |
+
+- O catálogo da Midvash lista sete versões em português; JFAAL foi adicionada como fonte aberta independente, com sua própria atribuição. A cobertura e a sigla de cada versão são exibidas no seletor.
+- BLPT e TFT têm somente o Novo Testamento. O leitor filtra os livros automaticamente e não apresenta essas edições como Bíblias completas.
+- JFAAL: texto atualizado a partir da edição de Almeida de 1911, com atualização principalmente auxiliada por IA segundo a documentação do projeto. O build baixa uma revisão fixa do repositório `BibliaJFAAL/JFAAL`, valida 66 livros, 1.189 capítulos e 31.102 versículos e converte o JSON para o formato local do leitor. Crédito: Marcos Cristiano Alves Ferreira, setembro de 2024; CC BY 3.0 Brasil.
+- NTB-BR: a página oficial da BibliaTodo autoriza distribuição digital em aplicativos e leitura offline, sem royalties, preservando o texto e a atribuição. A versão está no catálogo como pendente até que o arquivo JSON/USFM oficial seja importado. Crédito oficial: “Bíblia Sagrada, Nova Tradução BibliaTodo (NTB-BR). Publicada por BibliaTodo Bible Society, selo editorial da BibliaTodo LLC.”
+- A edição “Novo Testamento: Versão Fácil de Ler” do World Bible Translation Center não é redistribuída integralmente: a permissão pública consultada limita a citação sem autorização escrita a 50 versículos.
 
 ### Fonte e reprodução da ONBV
 
