@@ -967,6 +967,16 @@ export default function App() {
     if (existing) setFavoriteVerses(current => current.filter(item => item.id !== existing.id));
     else setFavoriteVerses(current => [{ id: makeId(), reference, text, version, versionName, copyright, folder: favoriteFolders.includes(activeFavoriteFolder) ? activeFavoriteFolder : 'Geral' }, ...current]);
   }
+
+  function saveBibleVerseToNotebook(reference: string, text: string, version: string) {
+    const existing = verses.find(item => item.reference === reference && item.version === version);
+    if (existing) {
+      window.alert('Esta passagem já está no seu Caderno pessoal.');
+      return;
+    }
+    setVerses(current => [{ id: makeId(), reference, text, note: '', version }, ...current]);
+    window.alert('Passagem salva no Caderno pessoal.');
+  }
   async function copyBibleVerse(reference: string, text: string, versionName: string) {
     try {
       await navigator.clipboard.writeText(reference + ' — ' + text + ' (' + versionName + ')');
@@ -1537,6 +1547,7 @@ export default function App() {
                     <div className="bible-verse-actions">
                       <button className={'verse-action ' + (favored ? 'is-favorite' : '')} onClick={() => toggleBibleFavorite(reference, item.text, actualVersion, actualVersionName, chapterMeta?.copyright || '')} aria-label={favored ? 'Remover dos favoritos' : 'Adicionar aos favoritos'} title={favored ? 'Remover dos favoritos' : 'Favoritar versículo'}><Star size={15} fill={favored ? 'currentColor' : 'none'} /></button>
                       <button className="verse-action" onClick={() => void copyBibleVerse(reference, item.text, actualVersionName)} aria-label="Copiar versículo" title="Copiar versículo"><Copy size={15} /></button>
+                      <button className="verse-action" onClick={() => saveBibleVerseToNotebook(reference, item.text, actualVersion)} aria-label="Guardar no caderno pessoal" title="Guardar no Caderno pessoal"><BookMarked size={15} /></button>
                     </div>
                   </div>
                   {compareEnabled && compareData && <div className="bible-compare-secondary"><span className="bible-verse-number">{item.number}</span><p>{compareText || 'Este versículo não está disponível na segunda tradução.'}</p></div>}
@@ -1639,7 +1650,10 @@ export default function App() {
         <div className="section-heading"><div><span className="eyebrow">REFERÊNCIAS GUARDADAS</span><h3>Caderno pessoal</h3></div><span className="count-pill">{verses.length}</span></div>
         {verses.length === 0 ? <EmptyState icon={<BookMarked />} title="Nenhuma referência salva" text="Suas passagens e observações pessoais aparecerão aqui." /> : verses.map(item => <article className="verse-card" key={item.id}>
           <div className="verse-card-head"><strong>{item.reference}</strong><div className="verse-card-actions"><span className="category-pill">{item.version || 'Versão não informada'}</span><button className="icon-button danger-icon" onClick={() => setVerses(current => current.filter(v => v.id !== item.id))} aria-label="Excluir referência"><Trash2 size={16} /></button></div></div>
-          <p>{item.text}</p>{item.note && <small>Minha observação: {item.note}</small>}
+          <p>{item.text}</p>
+          <label className="field-label notebook-note-label">Minha observação
+            <textarea rows={2} value={item.note} onChange={e => setVerses(current => current.map(v => v.id === item.id ? { ...v, note: e.target.value } : v))} placeholder="Adicione uma reflexão ou aplicação pessoal..." />
+          </label>
         </article>)}
       </section>
     </div>;
