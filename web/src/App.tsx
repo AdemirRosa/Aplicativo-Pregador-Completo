@@ -21,6 +21,8 @@ type BiblePassageData = { version: string; book: string; bookName: string; chapt
 type BiblePassageMeta = { reference?: string; copyright?: string; shortName?: string; versionNotice?: { requested: string; served: string; message: string } };
 type BibleFavorite = { id: string; reference: string; text: string; version: string; versionName: string; copyright: string };
 type BibleTextSearchResult = { book: { name: string; abbrev: { pt: string; en: string }; testament: string }; chapter: number; number: number; text: string };
+type OnbvBook = { code: string; slug: string; name: string; nameEn: string; short: string; testament: 'old' | 'new'; chapters: string[][] };
+type OnbvBibleData = { version: string; title: string; copyright: string; license: string; licenseUrl: string; sourceUrl: string; sourceArchiveSha256: string; books: OnbvBook[] };
 type StudyRecord = {
   id: string; title: string; theme: string; reference: string; method: string; audience: string;
   objective: string; context: string; observations: string; interpretation: string;
@@ -31,6 +33,7 @@ const KEYS = { messages: 'meu-pulpito-messages-v1', events: 'meu-pulpito-events-
 const BIBLE_SEARCH_API = 'https://abibliadigital.api.br/api';
 const BIBLE_SEARCH_VERSION = 'blivre';
 const BIBLE_API = 'https://api.midvash.com/v1';
+const ONBV_COPYRIGHT = 'Biblica® Open Nova Bíblia Viva™. Copyright © 2007, 2010 by Biblica, Inc. “Biblica” é uma marca registrada na Oficina de Patentes e Marcas dos Estados Unidos por Biblica, Inc. Usado com permissão. A obra original está disponível gratuitamente em www.biblica.com e open.bible. Licença Creative Commons Atribuição-CompartilhaIgual 4.0 Internacional (CC BY-SA 4.0).';
 const OPEN_BIBLE_VERSIONS = [
   { id: 'almeida-livre', label: 'Bíblia Livre (Almeida 1819)', short: 'BL', license: 'CC BY 4.0' },
   { id: 'onbv', label: 'Biblica® Open Nova Bíblia Viva 2007', short: 'ONBV', license: 'CC BY-SA 4.0', source: 'https://open.bible/bibles/biblica-open-nova-b%C3%ADblia-viva-2007' },
@@ -121,6 +124,9 @@ export default function App() {
   const [verses, setVerses] = useState<SavedVerse[]>(() => loadData(KEYS.verses, []));
   const [selectedBibleVersion, setSelectedBibleVersion] = useState<string>(() => localStorage.getItem(BIBLE_VERSION_KEY) || 'ARC');
   const [readerVersion, setReaderVersion] = useState<string>(() => loadData('meu-pulpito-reader-version-v1', 'almeida-livre'));
+  const [onbvData, setOnbvData] = useState<OnbvBibleData | null>(null);
+  const [onbvLoading, setOnbvLoading] = useState(false);
+  const [onbvError, setOnbvError] = useState('');
   const [bibleBooks, setBibleBooks] = useState<BibleBook[]>([]);
   const [booksLoaded, setBooksLoaded] = useState(false);
   const [booksLoading, setBooksLoading] = useState(false);
@@ -145,6 +151,7 @@ export default function App() {
   const [compareError, setCompareError] = useState('');
   const [favoriteVerses, setFavoriteVerses] = useState<BibleFavorite[]>(() => loadData(KEYS.favorites, []));
   const [wholeBibleSearchQuery, setWholeBibleSearchQuery] = useState('');
+  const [wholeBibleSearchVersion, setWholeBibleSearchVersion] = useState<'blivre' | 'onbv'>('blivre');
   const [wholeBibleSearchResults, setWholeBibleSearchResults] = useState<BibleTextSearchResult[]>([]);
   const [wholeBibleSearchTotal, setWholeBibleSearchTotal] = useState(0);
   const [wholeBibleSearchLoading, setWholeBibleSearchLoading] = useState(false);
@@ -195,6 +202,35 @@ export default function App() {
   useEffect(() => { localStorage.setItem(KEYS.favorites, JSON.stringify(favoriteVerses)); }, [favoriteVerses]);
   useEffect(() => { localStorage.setItem(KEYS.studies, JSON.stringify(savedStudies)); }, [savedStudies]);
   useEffect(() => {
+    const needsOnbv = page === 'bible' && (
+      readerVersion === 'onbv' ||
+      (compareEnabled && compareVersion === 'onbv') ||
+      wholeBibleSearchVersion === 'onbv'
+    );
+    if (!needsOnbv || onbvData) return;
+    const controller = new AbortController();
+    setOnbvLoading(true);
+    setOnbvError('');
+    fetch(import.meta.env.BASE_URL + 'data/onbv.json', { signal: controller.signal })
+      .then(async response => {
+        if (!response.ok) throw new Error('Não foi possível carregar o arquivo local da ONBV.');
+        const payload = await response.json();
+        if (!Array.isArray(payload.books) || payload.books.length !== 66) {
+          throw new Error('O arquivo ONBV não passou pela validação dos 66 livros.');
+        }
+        return payload as OnbvBibleData;
+      })
+      .then(payload => setOnbvData(payload))
+      .catch(error => {
+        if (error.name !== 'AbortError') setOnbvError(error.message || 'Não foi possível carregar a ONBV.');
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setOnbvLoading(false);
+      });
+    return () => controller.abort();
+  }, [page, readerVersion, compareEnabled, compareVersion, wholeBibleSearchVersion, onbvData]);
+
+  useEffect(() => {
     if (page !== 'bible' || booksLoaded) return;
     const controller = new AbortController();
     setBooksLoading(true);
@@ -226,6 +262,42 @@ export default function App() {
     setChapterError('');
     setChapterData(null);
     setChapterMeta(null);
+    if (readerVersion === 'onbv') {
+      setChapterLoading(true);
+      if (onbvError) {
+        setChapterError(onbvError);
+        setChapterLoading(false);
+        return;
+      }
+      if (!onbvData) return;
+      const selectedName = selectedBook?.name['pt-br'] || selectedBook?.name.en || '';
+      const selectedAbbrev = selectedBook?.abbrev['pt-br'] || selectedBook?.abbrev.en || '';
+      const normalizeBook = (value: string) => normalizeBibleSearchText(value).replace(/[^a-z0-9]/g, '');
+      const localBook = onbvData.books.find(book =>
+        normalizeBook(book.name) === normalizeBook(selectedName) ||
+        normalizeBook(book.short) === normalizeBook(selectedAbbrev) ||
+        normalizeBook(book.code) === normalizeBook(selectedAbbrev)
+      );
+      const verses = localBook?.chapters[selectedChapter - 1];
+      if (!localBook || !verses) {
+        setChapterError('Não encontrei esse livro ou capítulo no arquivo oficial da ONBV.');
+        setChapterLoading(false);
+        return;
+      }
+      setChapterData({
+        version: 'onbv',
+        book: localBook.code,
+        bookName: localBook.name,
+        chapter: selectedChapter,
+        verse: 1,
+        verseEnd: verses.length,
+        text: verses.join(' '),
+        verses
+      });
+      setChapterMeta({ reference: localBook.name + ' ' + selectedChapter, copyright: ONBV_COPYRIGHT, shortName: 'ONBV' });
+      setChapterLoading(false);
+      return;
+    }
     const url = BIBLE_API + '/' + encodeURIComponent(readerVersion) + '/' + encodeURIComponent(selectedBookSlug) + '/' + selectedChapter + '?locale=pt-br';
     fetch(url, { signal: controller.signal })
       .then(async response => {
@@ -242,7 +314,7 @@ export default function App() {
       })
       .finally(() => { if (!controller.signal.aborted) setChapterLoading(false); });
     return () => controller.abort();
-  }, [page, booksLoaded, readerVersion, selectedBookSlug, selectedChapter, chapterRefresh]);
+  }, [page, booksLoaded, readerVersion, selectedBookSlug, selectedChapter, chapterRefresh, onbvData, onbvError, selectedBook]);
 
   useEffect(() => {
     if (compareVersion === readerVersion) {
@@ -260,6 +332,45 @@ export default function App() {
     if (compareVersion === readerVersion) {
       setCompareError('Escolha uma tradução diferente da principal.');
       setCompareData(null);
+      return;
+    }
+    if (compareVersion === 'onbv') {
+      setCompareLoading(true);
+      setCompareError('');
+      if (onbvError) {
+        setCompareError(onbvError);
+        setCompareLoading(false);
+        setCompareData(null);
+        return;
+      }
+      if (!onbvData) return;
+      const selectedName = selectedBook?.name['pt-br'] || selectedBook?.name.en || '';
+      const selectedAbbrev = selectedBook?.abbrev['pt-br'] || selectedBook?.abbrev.en || '';
+      const normalizeBook = (value: string) => normalizeBibleSearchText(value).replace(/[^a-z0-9]/g, '');
+      const localBook = onbvData.books.find(book =>
+        normalizeBook(book.name) === normalizeBook(selectedName) ||
+        normalizeBook(book.short) === normalizeBook(selectedAbbrev) ||
+        normalizeBook(book.code) === normalizeBook(selectedAbbrev)
+      );
+      const verses = localBook?.chapters[selectedChapter - 1];
+      if (!localBook || !verses) {
+        setCompareError('Não encontrei esse livro ou capítulo na ONBV.');
+        setCompareLoading(false);
+        setCompareData(null);
+        return;
+      }
+      setCompareData({
+        version: 'onbv',
+        book: localBook.code,
+        bookName: localBook.name,
+        chapter: selectedChapter,
+        verse: 1,
+        verseEnd: verses.length,
+        text: verses.join(' '),
+        verses
+      });
+      setCompareMeta({ reference: localBook.name + ' ' + selectedChapter, copyright: ONBV_COPYRIGHT, shortName: 'ONBV' });
+      setCompareLoading(false);
       return;
     }
     const controller = new AbortController();
@@ -281,7 +392,7 @@ export default function App() {
       })
       .finally(() => { if (!controller.signal.aborted) setCompareLoading(false); });
     return () => controller.abort();
-  }, [page, compareEnabled, booksLoaded, compareVersion, readerVersion, selectedBookSlug, selectedChapter]);
+  }, [page, compareEnabled, booksLoaded, compareVersion, readerVersion, selectedBookSlug, selectedChapter, onbvData, onbvError, selectedBook]);
 
   useEffect(() => {
     if (!timerRunning) return;
@@ -456,6 +567,30 @@ export default function App() {
     setWholeBibleSearchDone(false);
     setWholeBibleVisibleCount(40);
     try {
+      if (wholeBibleSearchVersion === 'onbv') {
+        if (!onbvData) throw new Error(onbvError || 'A edição ONBV ainda está sendo carregada. Aguarde e tente novamente.');
+        const localResults: BibleTextSearchResult[] = [];
+        for (const book of onbvData.books) {
+          for (let chapterIndex = 0; chapterIndex < book.chapters.length; chapterIndex += 1) {
+            const chapter = book.chapters[chapterIndex];
+            for (let verseIndex = 0; verseIndex < chapter.length; verseIndex += 1) {
+              const text = chapter[verseIndex];
+              if (matchesWholeBibleSearch(text, terms)) {
+                localResults.push({
+                  book: { name: book.name, abbrev: { pt: book.short, en: book.code }, testament: book.testament },
+                  chapter: chapterIndex + 1,
+                  number: verseIndex + 1,
+                  text
+                });
+              }
+            }
+          }
+        }
+        setWholeBibleSearchResults(localResults);
+        setWholeBibleSearchTotal(localResults.length);
+        setWholeBibleSearchDone(true);
+        return;
+      }
       const response = await fetch(BIBLE_SEARCH_API + '/verses/search', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
@@ -897,27 +1032,35 @@ export default function App() {
       </section>
 
       <section className="panel form-panel whole-bible-search-panel">
-        <div className="section-heading"><div><span className="eyebrow">PESQUISA EM TODA A BÍBLIA</span><h3>Encontre palavras e expressões</h3></div><span className="category-pill">BLIVRE · domínio público</span></div>
-        <label className="field-label">O que deseja pesquisar?
-          <input value={wholeBibleSearchQuery} onChange={e => setWholeBibleSearchQuery(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') void searchWholeBible(); }} placeholder="Ex.: fé, esperança, amor, perdão..." />
-        </label>
-        <p className="muted">A busca percorre a Bíblia Livre (BLIVRE) e confere palavras inteiras, sem diferenciar maiúsculas, minúsculas ou acentos. Em expressões com mais de uma palavra, todas precisam aparecer no versículo. Assim, “amor” não inclui “amoroso” nem “amores”. Esta fonte aberta serve para pesquisa e não substitui ARC, ARA, NVI, NBV, ACF ou NVT.</p>
-        <div className="settings-actions"><Button onClick={() => void searchWholeBible()} disabled={wholeBibleSearchLoading || wholeBibleSearchQuery.trim().length < 2}><Search size={16} /> {wholeBibleSearchLoading ? 'Pesquisando...' : 'Pesquisar em toda a Bíblia'}</Button><Button variant="ghost" onClick={() => { setWholeBibleSearchQuery(''); setWholeBibleSearchResults([]); setWholeBibleSearchTotal(0); setWholeBibleSearchDone(false); setWholeBibleSearchError(''); }}>Limpar</Button></div>
+        <div className="section-heading"><div><span className="eyebrow">PESQUISA EM TODA A BÍBLIA</span><h3>Encontre palavras e expressões</h3></div><span className="category-pill">{wholeBibleSearchVersion === 'onbv' ? 'ONBV · CC BY-SA 4.0' : 'BLIVRE · domínio público'}</span></div>
+        <div className="reader-controls-grid">
+          <label className="field-label">Tradução para pesquisa
+            <select value={wholeBibleSearchVersion} onChange={e => { setWholeBibleSearchVersion(e.target.value as 'blivre' | 'onbv'); setWholeBibleSearchResults([]); setWholeBibleSearchTotal(0); setWholeBibleSearchDone(false); setWholeBibleSearchError(''); }}>
+              <option value="blivre">BLIVRE — Bíblia Livre</option>
+              <option value="onbv">ONBV — Open Nova Bíblia Viva 2007</option>
+            </select>
+          </label>
+          <label className="field-label">O que deseja pesquisar?
+            <input value={wholeBibleSearchQuery} onChange={e => setWholeBibleSearchQuery(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') void searchWholeBible(); }} placeholder="Ex.: fé, esperança, amor, perdão..." />
+          </label>
+        </div>
+        <p className="muted">{wholeBibleSearchVersion === 'onbv' ? 'A pesquisa percorre o texto oficial da Biblica® Open Nova Bíblia Viva 2007 (ONBV), em todos os 66 livros, e confirma palavras inteiras, sem diferenciar maiúsculas, minúsculas ou acentos.' : 'A pesquisa percorre a Bíblia Livre (BLIVRE) e confirma palavras inteiras, sem diferenciar maiúsculas, minúsculas ou acentos. Em expressões com mais de uma palavra, todos os termos precisam aparecer no versículo. Assim, “amor” não inclui “amoroso” nem “amores”.'}</p>
+        <div className="settings-actions"><Button onClick={() => void searchWholeBible()} disabled={wholeBibleSearchLoading || wholeBibleSearchQuery.trim().length < 2 || (wholeBibleSearchVersion === 'onbv' && onbvLoading)}><Search size={16} /> {onbvLoading && wholeBibleSearchVersion === 'onbv' ? 'Carregando ONBV...' : wholeBibleSearchLoading ? 'Pesquisando...' : 'Pesquisar em toda a Bíblia'}</Button><Button variant="ghost" onClick={() => { setWholeBibleSearchQuery(''); setWholeBibleSearchResults([]); setWholeBibleSearchTotal(0); setWholeBibleSearchDone(false); setWholeBibleSearchError(''); }}>Limpar</Button></div>
         {wholeBibleSearchLoading && <div className="reader-loading"><span className="loading-spinner" /> Pesquisando nos 66 livros...</div>}
         {wholeBibleSearchError && <div className="reader-error-panel"><strong>Não foi possível concluir a pesquisa.</strong><p>{wholeBibleSearchError}</p><Button variant="secondary" onClick={() => void searchWholeBible()}>Tentar novamente</Button></div>}
         {wholeBibleSearchDone && <div className="whole-search-results">
-          <div className="section-heading"><div><strong className="whole-search-total">{wholeBibleSearchTotal.toLocaleString('pt-BR')} ocorrência(s)</strong><small className="whole-search-caption">Encontradas na Bíblia Livre (BLIVRE)</small></div></div>
+          <div className="section-heading"><div><strong className="whole-search-total">{wholeBibleSearchTotal.toLocaleString('pt-BR')} ocorrência(s)</strong><small className="whole-search-caption">{wholeBibleSearchVersion === 'onbv' ? 'Encontradas na Biblica® Open Nova Bíblia Viva 2007 (ONBV)' : 'Encontradas na Bíblia Livre (BLIVRE)'}</small></div></div>
           {wholeBibleSearchResults.length === 0 ? <EmptyState icon={<Search />} title="Nenhuma ocorrência encontrada" text="Tente outra palavra ou expressão." /> :
             wholeBibleSearchResults.slice(0, wholeBibleVisibleCount).map((item,index) => {
               const reference = item.book.name + ' ' + item.chapter + ':' + item.number;
               return <article className="whole-search-result" key={reference + '-' + index}>
-                <div className="whole-search-result-head"><strong>{reference}</strong><span>BLIVRE</span></div>
+                <div className="whole-search-result-head"><strong>{reference}</strong><span>{wholeBibleSearchVersion === 'onbv' ? 'ONBV' : 'BLIVRE'}</span></div>
                 <p>{item.text}</p>
                 <button className="text-link" onClick={() => openStudyFromBible(reference)}><Lightbulb size={14} /> Estudar esta passagem</button>
               </article>;
             })}
           {wholeBibleSearchResults.length > wholeBibleVisibleCount && <Button variant="secondary" onClick={() => setWholeBibleVisibleCount(value => value + 40)}>Mostrar mais resultados ({wholeBibleSearchResults.length - wholeBibleVisibleCount} restantes)</Button>}
-          <div className="bible-copyright"><strong>Fonte da pesquisa</strong><p>Bíblia Livre (BLIVRE, 2018), classificada como domínio público no catálogo da coleção de origem. Serviço de pesquisa: ABíbliaDigital.</p><a href="https://github.com/damarals/biblias" target="_blank" rel="noreferrer">Ver catálogo e informações da versão</a></div>
+          <div className="bible-copyright"><strong>Fonte da pesquisa</strong>{wholeBibleSearchVersion === 'onbv' ? <><p>{ONBV_COPYRIGHT}</p><a href="https://open.bible/bibles/biblica-open-nova-b%C3%ADblia-viva-2007" target="_blank" rel="noreferrer">Consultar fonte e licença oficial <ChevronRight size={13} /></a></> : <><p>Bíblia Livre (BLIVRE, 2018), classificada como domínio público no catálogo da coleção de origem. Serviço de pesquisa: ABíbliaDigital.</p><a href="https://github.com/damarals/biblias" target="_blank" rel="noreferrer">Ver catálogo e informações da versão</a></>}</div>
         </div>}
       </section>
 
