@@ -1479,12 +1479,15 @@ export default function App() {
               {Array.from({ length: selectedBook?.chapters || 1 }, (_, index) => <option value={index + 1} key={index + 1}>{index + 1}</option>)}
             </select>
           </label>
-          <label className="field-label">Versículo
-            <select value={focusVerseStart ?? ''} disabled={!chapterData || chapterLoading} onChange={e => { const verse = e.target.value ? Number(e.target.value) : null; setFocusVerseStart(verse); setFocusVerseEnd(verse); }}>
-              <option value="">Todos</option>
-              {Array.from({ length: chapterData?.verses?.length || chapterData?.verseEnd || 1 }, (_, index) => <option value={index + 1} key={index + 1}>{index + 1}</option>)}
-            </select>
-          </label>
+          <div style={{ display: 'flex', alignItems: 'end', gap: '8px', minWidth: 0 }}>
+            <label className="field-label" style={{ flex: 1, minWidth: 0 }}>Versículo
+              <select value={focusVerseStart ?? ''} disabled={!chapterData || chapterLoading} onChange={e => { const verse = e.target.value ? Number(e.target.value) : null; setFocusVerseStart(verse); setFocusVerseEnd(verse); }}>
+                <option value="">Todos</option>
+                {Array.from({ length: chapterData?.verses?.length || chapterData?.verseEnd || 1 }, (_, index) => <option value={index + 1} key={index + 1}>{index + 1}</option>)}
+              </select>
+            </label>
+            <Button variant="secondary" onClick={() => { if (focusVerseStart !== null) document.getElementById('bible-verse-' + focusVerseStart)?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }} disabled={!chapterData || chapterLoading || focusVerseStart === null}><Search size={15} /> Localizar e ir</Button>
+          </div>
         </div>
         <div className="reader-reference-search">
           <label className="field-label">Ir diretamente para uma referência
@@ -1527,7 +1530,7 @@ export default function App() {
                 const favored = isFavorite(reference, actualVersion);
                 const compareText = compareVerses[item.number - chapterStart] || '';
                 const focus = focusVerseStart !== null && item.number >= focusVerseStart && item.number <= (focusVerseEnd ?? focusVerseStart);
-                return <div className={compareEnabled && compareData ? 'bible-compare-row' : 'bible-verse-row'} key={item.number}>
+                return <div id={'bible-verse-' + item.number} className={compareEnabled && compareData ? 'bible-compare-row' : 'bible-verse-row'} key={item.number}>
                   <div className={'bible-verse-main ' + (focus ? 'focused-verse' : '')}>
                     <span className="bible-verse-number">{item.number}</span>
                     <p>{item.text}</p>
