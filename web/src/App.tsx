@@ -251,6 +251,8 @@ export default function App() {
   const [secondsLeft, setSecondsLeft] = useState(30 * 60);
   const [timerRunning, setTimerRunning] = useState(false);
   const [sectionIndex, setSectionIndex] = useState(0);
+  const [preachFontSize, setPreachFontSize] = useState(30);
+  const [preachFocusMode, setPreachFocusMode] = useState(false);
   const [slideIndex, setSlideIndex] = useState(0);
   const [eventTitle, setEventTitle] = useState('');
   const [eventDate, setEventDate] = useState(today());
@@ -1496,18 +1498,20 @@ export default function App() {
   function renderPreach() {
     if (!activeMessage) return <EmptyState icon={<MonitorPlay />} title="Mensagem não encontrada" text="Escolha uma mensagem na biblioteca." />;
     const current = sections[Math.min(sectionIndex, Math.max(0, sections.length - 1))];
-    return <div className="preach-layout">
-      <div className="preach-top"><Button variant="ghost" onClick={() => {setTimerRunning(false);setPage('messages');}}><ArrowLeft size={17} /> Sair do modo pregação</Button><span className="live-label"><span /> MODO PREGAÇÃO</span><Button variant="secondary" onClick={() => { setHistoryDate(today()); setHistoryPlace(''); setHistoryNotes(''); setPage('history'); }}><BookMarked size={15}/> Registrar ministração</Button><button className="icon-button" onClick={() => document.documentElement.requestFullscreen?.()} aria-label="Tela cheia"><MonitorPlay size={18} /></button></div>
+    return <div className={'preach-layout' + (preachFocusMode ? ' preach-focus-mode' : '')}>
+      <div className="preach-top"><Button variant="ghost" onClick={() => {setTimerRunning(false);setPage('messages');setPreachFocusMode(false);}}><ArrowLeft size={17} /> Sair do modo pregação</Button><span className="live-label"><span /> MODO PREGAÇÃO</span><Button variant="secondary" onClick={() => { setHistoryDate(today()); setHistoryPlace(''); setHistoryNotes(''); setPage('history'); }}><BookMarked size={15}/> Registrar ministração</Button><Button variant="secondary" onClick={() => setPreachFocusMode(value => !value)}>{preachFocusMode ? 'Mostrar painel' : 'Tela limpa'}</Button><button className="icon-button" onClick={() => document.documentElement.requestFullscreen?.()} aria-label="Tela cheia"><MonitorPlay size={18} /></button></div>
       <div className="preach-content">
-        <p className="presentation-shortcuts">Atalhos: ← → ou Page Up / Page Down para navegar · Espaço para iniciar/pausar o cronômetro · Home/End para início/fim</p>
+        {!preachFocusMode && <p className="presentation-shortcuts">Atalhos: ← → ou Page Up / Page Down para navegar · Espaço para iniciar/pausar o cronômetro · Home/End para início/fim</p>}
         <div className="preach-message-title"><span>{activeMessage.reference}</span><h2>{activeMessage.title}</h2></div>
-        <div className="preach-section"><span className="eyebrow">PARTE {sectionIndex + 1} DE {sections.length}</span><h1>{current?.title}</h1><p>{current?.text}</p></div>
+        <div className="preach-reading-tools"><span className="eyebrow">TAMANHO DO TEXTO</span><Button variant="secondary" size="sm" onClick={() => setPreachFontSize(value => Math.max(20,value-2))} disabled={preachFontSize<=20}>A−</Button><strong>{preachFontSize}px</strong><Button variant="secondary" size="sm" onClick={() => setPreachFontSize(value => Math.min(48,value+2))} disabled={preachFontSize>=48}>A+</Button><Button variant="ghost" size="sm" onClick={() => setPreachFontSize(30)}>Restaurar</Button></div>
+        <div className="preach-section"><span className="eyebrow">PARTE {sectionIndex + 1} DE {sections.length}</span><h1>{current?.title}</h1><p style={{fontSize:preachFontSize,lineHeight:1.65,whiteSpace:'pre-wrap'}}>{current?.text}</p></div>
+        <div className="preach-progress" aria-label={`Parte ${sectionIndex+1} de ${sections.length}`}><div style={{width:`${sections.length ? (sectionIndex+1)/sections.length*100 : 0}%`}}/></div>
         <div className="preach-controls"><Button variant="secondary" onClick={() => setSectionIndex(value => Math.max(0,value - 1))} disabled={sectionIndex === 0}><ChevronLeft /> Anterior</Button><span>{sectionIndex + 1} / {sections.length}</span><Button onClick={() => setSectionIndex(value => Math.min(sections.length - 1,value + 1))} disabled={sectionIndex >= sections.length - 1}>Próximo <ChevronRight /></Button></div>
       </div>
       <aside className={'timer-panel ' + timerTone}>
         <span className="eyebrow">TEMPO RESTANTE</span><strong>{timerLabel}</strong>
         <label>Duração <select value={duration} onChange={e => resetTimer(Number(e.target.value))}><option value={5}>5 minutos</option><option value={10}>10 minutos</option><option value={15}>15 minutos</option><option value={20}>20 minutos</option><option value={25}>25 minutos</option><option value={30}>30 minutos</option><option value={40}>40 minutos</option><option value={45}>45 minutos</option><option value={60}>60 minutos</option></select></label>
-        <div className="timer-actions"><Button onClick={() => setTimerRunning(value => !value)}>{timerRunning ? <Pause size={16} /> : <Play size={16} />}{timerRunning ? 'Pausar' : 'Iniciar'}</Button><Button variant="secondary" onClick={() => resetTimer()}><RotateCcw size={16} /> Zerar</Button></div>
+        <div className="timer-actions"><Button onClick={() => setTimerRunning(value => !value)} disabled={secondsLeft===0}>{timerRunning ? <Pause size={16} /> : <Play size={16} />}{timerRunning ? 'Pausar' : 'Iniciar'}</Button><Button variant="secondary" onClick={() => resetTimer()}><RotateCcw size={16} /> Zerar</Button></div>
         {secondsLeft === 0 && <p className="timer-finished">Tempo encerrado</p>}
       </aside>
     </div>;
