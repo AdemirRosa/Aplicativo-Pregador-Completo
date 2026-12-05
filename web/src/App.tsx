@@ -2755,6 +2755,7 @@ export default function App() {
     return <main className="auth-gate"><section className="panel form-panel">
       <div className="brand"><div className="brand-icon"><BookOpen size={24}/></div><div><strong>Meu Púlpito</strong><small>PREPARAÇÃO E PALAVRA</small></div></div>
       <h2>Acesso mediante autorização</h2><p className="muted">{gateMessage}</p>
+      {accessApprovalStatus === 'suspended' && <div className="cloud-error" role="alert"><strong>ACESSO SUSPENSO</strong><p>Sua autorização de uso do Meu Púlpito foi suspensa temporariamente pelo administrador.</p><p>Para solicitar esclarecimentos ou verificar a possibilidade de reativação, entre em contato com o administrador:</p><a href="mailto:ade1000r2010@gmail.com">ade1000r2010@gmail.com</a></div>}
       <label className="field-label">Nome completo<input value={accessName} onChange={e=>setAccessName(e.target.value)} placeholder="Seu nome"/></label>
       <label className="field-label">E-mail para autorização<input type="email" value={accessEmail} onChange={e=>setAccessEmail(e.target.value)} placeholder="seuemail@exemplo.com"/></label>
       <label className="field-label">Dispositivo<select value={accessDevice} onChange={e=>setAccessDevice(e.target.value)}><option value="">Selecione</option><option>Android</option><option>iPhone / iPad</option><option>Tablet</option><option>Windows / PC</option><option>Outro dispositivo</option></select></label>
