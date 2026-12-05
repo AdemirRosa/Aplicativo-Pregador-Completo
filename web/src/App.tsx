@@ -9,13 +9,14 @@ import {
   Search, Settings, Trash2, Upload, X, Star, Copy, GraduationCap, Sparkles, Cloud, LogOut, Mail, LockKeyhole, RefreshCw
 } from 'lucide-react';
 
-type Page = 'home' | 'messages' | 'editor' | 'bible' | 'favorites' | 'artstudio' | 'studies' | 'agenda' | 'notes' | 'settings' | 'preach' | 'slides';
+type Page = 'home' | 'messages' | 'editor' | 'bible' | 'favorites' | 'artstudio' | 'studies' | 'agenda' | 'notes' | 'history' | 'settings' | 'preach' | 'slides';
 type Topic = { id: string; title: string; verse: string; explanation: string; application: string; illustration: string };
 type Message = {
   id: string; title: string; reference: string; date: string; category: string; folder?: string;
   introduction: string; topics: Topic[]; conclusion: string; notes: string; updatedAt: string;
 };
 type AgendaEvent = { id: string; title: string; date: string; time: string; place: string; messageId: string };
+type PreachingRecord = { id: string; messageId: string; title: string; reference: string; date: string; place: string; notes: string };
 type Note = { id: string; title: string; content: string; updatedAt: string };
 type SavedVerse = { id: string; reference: string; text: string; note: string; version?: string; category?: string };
 type BibleBook = { name: Record<string, string>; slug: Record<string, string>; abbrev: Record<string, string>; chapters: number; testament: 'old' | 'new' };
@@ -125,6 +126,7 @@ const navItems: { id: Page; label: string; icon: ReactNode }[] = [
   { id: 'artstudio', label: 'Artes para pregação', icon: <Sparkles size={19} /> },
   { id: 'studies', label: 'Estudos bíblicos', icon: <GraduationCap size={19} /> },
   { id: 'agenda', label: 'Agenda', icon: <CalendarDays size={19} /> },
+  { id: 'history', label: 'Histórico de pregações', icon: <BookMarked size={19} /> },
   { id: 'notes', label: 'Anotações', icon: <NotebookPen size={19} /> }
 ];
 
@@ -149,6 +151,11 @@ export default function App() {
   const [activeMessageFolder, setActiveMessageFolder] = useState('Todas');
   const [newMessageFolder, setNewMessageFolder] = useState('');
   const [events, setEvents] = useState<AgendaEvent[]>(() => loadData(KEYS.events, []));
+  const [preachingHistory, setPreachingHistory] = useState<PreachingRecord[]>(() => loadData('meu-pulpito-preaching-history-v1', []));
+  const [historyDate, setHistoryDate] = useState(today());
+  const [historyPlace, setHistoryPlace] = useState('');
+  const [historyNotes, setHistoryNotes] = useState('');
+  const [historySearch, setHistorySearch] = useState('');
   const [notes, setNotes] = useState<Note[]>(() => loadData(KEYS.notes, []));
   const [verses, setVerses] = useState<SavedVerse[]>(() => loadData(KEYS.verses, []));
   const [notebookCategoryFilter, setNotebookCategoryFilter] = useState('Todas');
@@ -257,6 +264,7 @@ export default function App() {
   useEffect(() => { localStorage.setItem(KEYS.messages, JSON.stringify(messages)); }, [messages]);
   useEffect(() => { localStorage.setItem('meu-pulpito-message-folders-v1', JSON.stringify(messageFolders)); }, [messageFolders]);
   useEffect(() => { localStorage.setItem(KEYS.events, JSON.stringify(events)); }, [events]);
+  useEffect(() => { localStorage.setItem('meu-pulpito-preaching-history-v1', JSON.stringify(preachingHistory)); }, [preachingHistory]);
   useEffect(() => { localStorage.setItem(KEYS.notes, JSON.stringify(notes)); }, [notes]);
   useEffect(() => { localStorage.setItem(KEYS.verses, JSON.stringify(verses)); }, [verses]);
   useEffect(() => { localStorage.setItem(BIBLE_VERSION_KEY, selectedBibleVersion); }, [selectedBibleVersion]);
@@ -1437,7 +1445,7 @@ export default function App() {
     if (!activeMessage) return <EmptyState icon={<MonitorPlay />} title="Mensagem não encontrada" text="Escolha uma mensagem na biblioteca." />;
     const current = sections[Math.min(sectionIndex, Math.max(0, sections.length - 1))];
     return <div className="preach-layout">
-      <div className="preach-top"><Button variant="ghost" onClick={() => {setTimerRunning(false);setPage('messages');}}><ArrowLeft size={17} /> Sair do modo pregação</Button><span className="live-label"><span /> MODO PREGAÇÃO</span><button className="icon-button" onClick={() => document.documentElement.requestFullscreen?.()} aria-label="Tela cheia"><MonitorPlay size={18} /></button></div>
+      <div className="preach-top"><Button variant="ghost" onClick={() => {setTimerRunning(false);setPage('messages');}}><ArrowLeft size={17} /> Sair do modo pregação</Button><span className="live-label"><span /> MODO PREGAÇÃO</span><Button variant="secondary" onClick={() => { setHistoryDate(today()); setHistoryPlace(''); setHistoryNotes(''); setPage('history'); }}><BookMarked size={15}/> Registrar ministração</Button><button className="icon-button" onClick={() => document.documentElement.requestFullscreen?.()} aria-label="Tela cheia"><MonitorPlay size={18} /></button></div>
       <div className="preach-content">
         <p className="presentation-shortcuts">Atalhos: ← → ou Page Up / Page Down para navegar · Espaço para iniciar/pausar o cronômetro · Home/End para início/fim</p>
         <div className="preach-message-title"><span>{activeMessage.reference}</span><h2>{activeMessage.title}</h2></div>
@@ -1681,6 +1689,33 @@ export default function App() {
             <textarea rows={2} value={item.note} onChange={e => setVerses(current => current.map(v => v.id === item.id ? { ...v, note: e.target.value } : v))} placeholder="Adicione uma reflexão ou aplicação pessoal..." />
           </label>
         </article>)}
+      </section>
+    </div>;
+  }
+
+  function savePreachingRecord() {
+    if (!activeMessage || !historyDate) return;
+    setPreachingHistory(current => [{ id: makeId(), messageId: activeMessage.id, title: activeMessage.title, reference: activeMessage.reference, date: historyDate, place: historyPlace.trim(), notes: historyNotes.trim() }, ...current]);
+    setHistoryNotes('');
+    setPage('history');
+    window.alert('Ministração registrada no histórico.');
+  }
+
+  function renderHistory() {
+    const q = historySearch.trim().toLocaleLowerCase('pt-BR');
+    const filtered = preachingHistory.filter(item => [item.title, item.reference, item.place, item.notes].some(value => value.toLocaleLowerCase('pt-BR').includes(q))).sort((a,b) => b.date.localeCompare(a.date));
+    return <div className="page-stack">
+      <section className="welcome-strip"><div className="welcome-strip-icon"><BookMarked size={28}/></div><div><h3>Histórico de pregações</h3><p>Registre onde e quando ministrou cada mensagem e guarde aprendizados para as próximas ocasiões.</p></div></section>
+      <section className="panel form-panel">
+        <span className="eyebrow">REGISTRAR MINISTRAÇÃO</span><h3>Nova ministração</h3>
+        <label className="field-label">Mensagem<select value={activeMessageId} onChange={e => setActiveMessageId(e.target.value)}><option value="">Selecione uma mensagem</option>{messages.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}</select></label>
+        <div className="form-row"><label className="field-label">Data<input type="date" value={historyDate} onChange={e => setHistoryDate(e.target.value)}/></label><label className="field-label">Igreja ou local<input value={historyPlace} onChange={e => setHistoryPlace(e.target.value)} placeholder="Nome da igreja ou local"/></label></div>
+        <label className="field-label">Observações após a ministração<textarea rows={3} value={historyNotes} onChange={e => setHistoryNotes(e.target.value)} placeholder="Como foi a ministração? O que deseja lembrar?"/></label>
+        <Button onClick={savePreachingRecord} disabled={!activeMessageId || !historyDate}><Plus size={16}/> Salvar no histórico</Button>
+      </section>
+      <section className="panel"><div className="section-heading"><div><span className="eyebrow">REGISTROS ANTERIORES</span><h3>Ministrações realizadas</h3></div><span className="count-pill">{preachingHistory.length}</span></div>
+        <div className="search-box"><Search size={17}/><input value={historySearch} onChange={e => setHistorySearch(e.target.value)} placeholder="Buscar por mensagem, referência ou local..."/></div>
+        {filtered.length === 0 ? <EmptyState icon={<BookMarked/>} title="Nenhuma ministração registrada" text="Registre sua primeira ministração para começar seu histórico."/> : filtered.map(item => <article className="verse-card" key={item.id}><div className="verse-card-head"><strong>{item.title}</strong><button className="icon-button danger-icon" onClick={() => setPreachingHistory(current => current.filter(x => x.id !== item.id))} aria-label="Excluir registro"><Trash2 size={16}/></button></div><p>{item.reference || 'Sem referência bíblica'} · {formatDate(item.date)}</p><p>{item.place || 'Local não informado'}</p>{item.notes && <p>{item.notes}</p>}</article>)}
       </section>
     </div>;
   }
@@ -2210,6 +2245,7 @@ export default function App() {
         {page === 'artstudio' && renderArtStudio()}
         {page === 'studies' && renderStudies()}
         {page === 'agenda' && renderAgenda()}
+      {page === 'history' && renderHistory()}
         {page === 'notes' && renderNotes()}
         {page === 'settings' && renderSettings()}
       </div>
