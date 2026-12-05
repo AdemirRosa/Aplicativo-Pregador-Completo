@@ -710,22 +710,10 @@ export default function App() {
     if (!text || terms.length === 0) return false;
     const normalizedText = normalizeBibleSearchText(text);
     return terms.every(term => {
-      const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\  function normalizeBibleSearchText(value: string) {
-    return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
-  }
-
-  function matchesWholeBibleSearch(text: string, terms: string[]) {
-    const normalizedText = normalizeBibleSearchText(text);
-    return terms.every(term => {
-      const wholeWord = new RegExp('(^|[^a-z0-9])' + term + '($|[^a-z0-9])');
-      return wholeWord.test(normalizedText);
-    });
-  }');
-      const wholeWord = new RegExp('(^|[^\\p{L}\\p{N}])' + escaped + '($|[^\\p{L}\\p{N}])', 'u');
+      const wholeWord = new RegExp('(^|[^\\p{L}\\p{N}])' + term + '($|[^\\p{L}\\p{N}])', 'u');
       return wholeWord.test(normalizedText);
     });
   }
-
   async function searchWholeBible() {
     const query = wholeBibleSearchQuery.trim();
     const terms = tokenizeBibleSearch(query);
