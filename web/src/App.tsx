@@ -2015,6 +2015,7 @@ export default function App() {
           <label className="field-label">Senha<input type="password" autoComplete="current-password" value={authPassword} onChange={e => setAuthPassword(e.target.value)} placeholder="Mínimo de 8 caracteres" /></label>
           <div className="settings-actions"><Button onClick={signInWithEmail} disabled={authBusy}><LockKeyhole size={16} /> Entrar</Button><Button variant="secondary" onClick={signUpWithEmail} disabled={authBusy}><Mail size={16} /> Criar conta</Button></div>
           <button className="text-link" onClick={sendPasswordReset} disabled={authBusy}>Esqueci minha senha</button>
+          <button className="text-link" onClick={resendSignupConfirmation} disabled={authBusy}>Reenviar e-mail de confirmação</button>
         </>}
         {authNotice && <><p className="cloud-notice">{authNotice}</p>{!authUser && authNotice.toLocaleLowerCase('pt-BR').includes('confirma') && <button className="text-link" onClick={resendSignupConfirmation} disabled={authBusy}>Reenviar e-mail de confirmação</button>}</>}
         {authError && <p className="cloud-error">{authError}</p>}
