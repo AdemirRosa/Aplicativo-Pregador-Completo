@@ -16,6 +16,9 @@ Aplicativo pessoal para organizar mensagens, estudos bíblicos e a preparação 
 - Modo pregação com navegação entre seções e cronômetro visual.
 - Prévia de apresentação em slides.
 - Catálogo das seis traduções solicitadas (ARC, ARA, NVI, NBV, ACF e NVT), com seleção persistente da versão principal.
+- Leitor bíblico conectado à API aberta Midvash: lista de livros, navegação por capítulos, busca por referência, filtro de palavras no capítulo, comparação entre traduções abertas e favoritos.
+- Traduções abertas identificadas no leitor: Bíblia Livre (Almeida 1819), Open Nova Bíblia Viva (ONBV), Bíblia Nova Versão de Acesso Livre (NVA) e Bíblia Portuguesa Mundial (BPM). A atribuição/licença retornada pelo provedor é exibida junto ao texto.
+- Cache local dos livros e capítulos já consultados para leitura offline posterior.
 - Caderno pessoal de referências bíblicas, identificando a tradução associada a cada anotação.
 - Agenda de compromissos.
 - Anotações pessoais.
@@ -34,7 +37,8 @@ https://ademirrosa.github.io/Aplicativo-Pregador-Completo/
 
 - Sincronização em nuvem entre dispositivos.
 - Projeção sincronizada por QR Code/código de pareamento.
-- Leitor bíblico com integração de fontes autorizadas para ARC, ARA, NVI, NBV, ACF e NVT; a exibição do texto integral depende de licenças e de uma integração segura de servidor/API.
+- Integração autorizada das edições exatas ARC, ARA, NVI, NBV, ACF e NVT. O leitor não substitui essas edições por traduções livres; cada uma será ativada após confirmação de licença e fonte autorizada.
+- Pesquisa textual em toda a Bíblia, além do filtro por capítulo já disponível.
 - Assistente para estruturar apresentações.
 - Importação e exportação de apresentações.
 
