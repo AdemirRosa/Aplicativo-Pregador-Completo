@@ -2262,9 +2262,10 @@ export default function App() {
         }
       }
       if (artReference.trim()) {
+        const referenceForArt = artReference.trim().replace(/^(\d+\s*)?([a-zà-ú])/i, (_match, number = '', initial) => number + initial.toLocaleUpperCase('pt-BR'));
         ctx.fillStyle = palette.accent;
         ctx.font = '700 32px Arial, sans-serif';
-        ctx.fillText(artReference.trim(), 92, 1160, 890);
+        ctx.fillText(referenceForArt, 92, 1160, 890);
       }
       ctx.fillStyle = palette.text;
       ctx.globalAlpha = .92;
