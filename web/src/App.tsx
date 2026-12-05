@@ -2311,6 +2311,30 @@ export default function App() {
     </div>;
   }
 
+  async function syncCloudNow() {
+    if (!authUser) {
+      setCloudStatus('Entre na sua conta para sincronizar seus dados.');
+      return;
+    }
+    setCloudError('');
+    setCloudStatus('Enviando seus dados para a nuvem...');
+    const payload = { messages, events, notes, verses, favoriteVerses, favoriteFolders, studies: savedStudies };
+    const { error } = await supabase.from('user_backups').upsert(
+      { user_id: authUser.id, payload },
+      { onConflict: 'user_id' }
+    );
+    if (error) {
+      setCloudError(error.message);
+      setCloudStatus('Não foi possível concluir a sincronização. Seus dados locais permanecem neste dispositivo.');
+      return;
+    }
+    const { error: snapshotError } = await supabase.rpc('create_daily_user_backup_snapshot');
+    if (snapshotError) setHistoryError('Backup diário: ' + snapshotError.message);
+    await refreshBackupHistory();
+    setSyncReady(true);
+    setCloudStatus('Backup atualizado na nuvem. Seus dados estão prontos para outros dispositivos.');
+  }
+
   function renderSettings() {
     return <div className="page-stack">
       <section className="welcome-strip"><div className="welcome-strip-icon"><Settings size={28} /></div><div><h3>Seu aplicativo, do seu jeito</h3><p>Seus conteúdos ficam neste dispositivo e podem ser sincronizados com sua conta pessoal na nuvem.</p></div></section>
@@ -2320,7 +2344,7 @@ export default function App() {
         {authLoading ? <p className="muted">Verificando sua sessão...</p> : authUser ? <>
           <div className="cloud-sync-status"><span className={syncReady && !cloudError ? 'cloud-status-dot online' : 'cloud-status-dot'} />{cloudStatus}</div>
           {cloudError && <p className="cloud-error">{cloudError}</p>}
-          <div className="settings-actions"><Button variant="secondary" onClick={() => { setSyncReady(false); setCloudStatus('Reconectando...'); void supabase.from('user_backups').select('payload').eq('user_id', authUser.id).maybeSingle().then(({data,error}) => { if(error) { setCloudError(error.message); setCloudStatus('Falha ao consultar o backup.'); } else if(data?.payload) { const cloud=data.payload as Record<string,unknown>; if(Array.isArray(cloud.messages)) setMessages(cloud.messages as Message[]); if(Array.isArray(cloud.events)) setEvents(cloud.events as AgendaEvent[]); if(Array.isArray(cloud.notes)) setNotes(cloud.notes as Note[]); if(Array.isArray(cloud.verses)) setVerses(cloud.verses as SavedVerse[]); if(Array.isArray(cloud.favoriteVerses)) setFavoriteVerses(cloud.favoriteVerses as BibleFavorite[]); if(Array.isArray(cloud.favoriteFolders)) setFavoriteFolders(cloud.favoriteFolders as string[]); if(Array.isArray(cloud.studies)) setSavedStudies(cloud.studies as StudyRecord[]); setSyncReady(true); setCloudStatus('Biblioteca atualizada da nuvem.'); } else { setSyncReady(true); setCloudStatus('Ainda não existe backup na nuvem.'); } }); }}><RefreshCw size={16} /> Atualizar agora</Button><Button variant="secondary" onClick={signOutCloud} disabled={authBusy}><LogOut size={16} /> Sair da conta</Button></div>
+          <div className="settings-actions"><Button onClick={() => void syncCloudNow()} disabled={!syncReady}><Cloud size={16} /> Sincronizar agora</Button><Button variant="secondary" onClick={() => { setSyncReady(false); setCloudStatus('Reconectando...'); void supabase.from('user_backups').select('payload').eq('user_id', authUser.id).maybeSingle().then(({data,error}) => { if(error) { setCloudError(error.message); setCloudStatus('Falha ao consultar o backup.'); } else if(data?.payload) { const cloud=data.payload as Record<string,unknown>; if(Array.isArray(cloud.messages)) setMessages(cloud.messages as Message[]); if(Array.isArray(cloud.events)) setEvents(cloud.events as AgendaEvent[]); if(Array.isArray(cloud.notes)) setNotes(cloud.notes as Note[]); if(Array.isArray(cloud.verses)) setVerses(cloud.verses as SavedVerse[]); if(Array.isArray(cloud.favoriteVerses)) setFavoriteVerses(cloud.favoriteVerses as BibleFavorite[]); if(Array.isArray(cloud.favoriteFolders)) setFavoriteFolders(cloud.favoriteFolders as string[]); if(Array.isArray(cloud.studies)) setSavedStudies(cloud.studies as StudyRecord[]); setSyncReady(true); setCloudStatus('Biblioteca atualizada da nuvem.'); } else { setSyncReady(true); setCloudStatus('Ainda não existe backup na nuvem.'); } }); }}><RefreshCw size={16} /> Atualizar agora</Button><Button variant="secondary" onClick={signOutCloud} disabled={authBusy}><LogOut size={16} /> Sair da conta</Button></div>
         </> : <>
           <label className="field-label">E-mail<input type="email" autoComplete="email" value={authEmail} onChange={e => setAuthEmail(e.target.value)} placeholder="seuemail@exemplo.com" /></label>
           <label className="field-label">Senha<input type="password" autoComplete="current-password" value={authPassword} onChange={e => setAuthPassword(e.target.value)} placeholder="Mínimo de 8 caracteres" /></label>
