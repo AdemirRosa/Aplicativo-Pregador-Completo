@@ -2141,7 +2141,7 @@ export default function App() {
       const parsed = payload.data;
       const typed = raw.match(/^(.+?)\s+(\d+)\s*[:.]\s*(\d+)(?:\s*[-–]\s*(\d+))?$/) || plain;
       const book = (parsed.book_name || parsed.book || typed?.[1] || '').toString().trim();
-      const formattedBook = book.replace(/^(\d+\s*)?([a-zà-ú])/i, (_match, number = '', initial) => number + initial.toLocaleUpperCase('pt-BR'));
+      const formattedBook = book.replace(/^(\d+\s*)?([a-zà-ú])/i, (_match: string, number: string = '', initial: string = '') => number + initial.toLocaleUpperCase('pt-BR'));
       const chapter = Number(parsed.chapter || typed?.[2]);
       const start = Number(parsed.verse_start || typed?.[3] || 0);
       const end = Number(parsed.verse_end || typed?.[4] || 0);
@@ -2262,7 +2262,7 @@ export default function App() {
         }
       }
       if (artReference.trim()) {
-        const referenceForArt = artReference.trim().replace(/^(\d+\s*)?([a-zà-ú])/i, (_match, number = '', initial) => number + initial.toLocaleUpperCase('pt-BR'));
+        const referenceForArt = artReference.trim().replace(/^(\d+\s*)?([a-zà-ú])/i, (_match: string, number: string = '', initial: string = '') => number + initial.toLocaleUpperCase('pt-BR'));
         ctx.fillStyle = palette.accent;
         ctx.font = '700 32px Arial, sans-serif';
         ctx.fillText(referenceForArt, 92, 1160, 890);
