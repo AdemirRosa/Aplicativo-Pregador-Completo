@@ -936,7 +936,7 @@ export default function App() {
 
 
   async function submitAccessRequest() {
-    if (accessName.trim().length < 2 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(accessEmail.trim())) {
+    if (accessName.trim().length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(accessEmail.trim())) {
       setAccessError('Informe seu nome e um e-mail válido para solicitar autorização.');
       return;
     }
