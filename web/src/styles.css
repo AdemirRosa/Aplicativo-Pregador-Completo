@@ -715,3 +715,49 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 @media (max-width: 600px) {
   .cloud-account-panel .settings-actions { display: grid; grid-template-columns: 1fr; }
 }
+
+
+/* Histórico e restauração de backups */
+.backup-history-panel { gap: 14px; }
+.backup-history-panel .section-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+.backup-history-panel .section-heading h3 { margin: 3px 0 5px; }
+.backup-history-panel .section-heading p { margin: 0; max-width: 620px; }
+.backup-history-list {
+  display: grid;
+  gap: 9px;
+}
+.backup-history-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 13px;
+  border: 1px solid #ebe6dc;
+  border-radius: 10px;
+  background: #fcfbf8;
+}
+.backup-history-info {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.backup-history-info strong {
+  color: #354139;
+  font-size: 12px;
+}
+.backup-history-info small {
+  color: #8a9299;
+  font-size: 10px;
+  line-height: 1.4;
+}
+.backup-history-item .button { flex: 0 0 auto; }
+@media (max-width: 600px) {
+  .backup-history-panel .section-heading { flex-direction: column; }
+  .backup-history-item { align-items: flex-start; }
+  .backup-history-item .button { align-self: center; }
+}
