@@ -4,10 +4,10 @@ import {
   ArrowLeft, BookMarked, BookOpen, CalendarDays, CheckCircle2, ChevronLeft,
   ChevronRight, Clock3, Download, FileText, Home, Library, Lightbulb,
   MonitorPlay, NotebookPen, Pause, Play, Plus, Presentation, RotateCcw,
-  Search, Settings, Trash2, Upload, X, Star, Copy
+  Search, Settings, Trash2, Upload, X, Star, Copy, GraduationCap, Sparkles
 } from 'lucide-react';
 
-type Page = 'home' | 'messages' | 'editor' | 'bible' | 'agenda' | 'notes' | 'settings' | 'preach' | 'slides';
+type Page = 'home' | 'messages' | 'editor' | 'bible' | 'studies' | 'agenda' | 'notes' | 'settings' | 'preach' | 'slides';
 type Topic = { id: string; title: string; verse: string; explanation: string; application: string; illustration: string };
 type Message = {
   id: string; title: string; reference: string; date: string; category: string;
@@ -20,8 +20,16 @@ type BibleBook = { name: Record<string, string>; slug: Record<string, string>; a
 type BiblePassageData = { version: string; book: string; bookName: string; chapter: number; verse: number; verseEnd: number; text: string; verses?: string[] };
 type BiblePassageMeta = { reference?: string; copyright?: string; shortName?: string; versionNotice?: { requested: string; served: string; message: string } };
 type BibleFavorite = { id: string; reference: string; text: string; version: string; versionName: string; copyright: string };
+type BibleTextSearchResult = { book: { name: string; abbrev: { pt: string; en: string }; testament: string }; chapter: number; number: number; text: string };
+type StudyRecord = {
+  id: string; title: string; theme: string; reference: string; method: string; audience: string;
+  objective: string; context: string; observations: string; interpretation: string;
+  application: string; conclusion: string; aiResponse: string; updatedAt: string;
+};
 
-const KEYS = { messages: 'meu-pulpito-messages-v1', events: 'meu-pulpito-events-v1', notes: 'meu-pulpito-notes-v1', verses: 'meu-pulpito-verses-v1', favorites: 'meu-pulpito-bible-favorites-v1' };
+const KEYS = { messages: 'meu-pulpito-messages-v1', events: 'meu-pulpito-events-v1', notes: 'meu-pulpito-notes-v1', verses: 'meu-pulpito-verses-v1', favorites: 'meu-pulpito-bible-favorites-v1', studies: 'meu-pulpito-studies-v1' };
+const BIBLE_SEARCH_API = 'https://abibliadigital.api.br/api';
+const BIBLE_SEARCH_VERSION = 'blivre';
 const BIBLE_API = 'https://api.midvash.com/v1';
 const OPEN_BIBLE_VERSIONS = [
   { id: 'almeida-livre', label: 'Bíblia Livre (Almeida 1819)', short: 'BL', license: 'CC BY 4.0' },
@@ -64,6 +72,7 @@ const navItems: { id: Page; label: string; icon: ReactNode }[] = [
   { id: 'home', label: 'Início', icon: <Home size={19} /> },
   { id: 'messages', label: 'Minhas mensagens', icon: <FileText size={19} /> },
   { id: 'bible', label: 'Bíblia e referências', icon: <BookOpen size={19} /> },
+  { id: 'studies', label: 'Estudos bíblicos', icon: <GraduationCap size={19} /> }
   { id: 'agenda', label: 'Agenda', icon: <CalendarDays size={19} /> },
   { id: 'notes', label: 'Anotações', icon: <NotebookPen size={19} /> }
 ];
@@ -99,6 +108,29 @@ export default function App() {
   const [compareLoading, setCompareLoading] = useState(false);
   const [compareError, setCompareError] = useState('');
   const [favoriteVerses, setFavoriteVerses] = useState<BibleFavorite[]>(() => loadData(KEYS.favorites, []));
+  const [wholeBibleSearchQuery, setWholeBibleSearchQuery] = useState('');
+  const [wholeBibleSearchResults, setWholeBibleSearchResults] = useState<BibleTextSearchResult[]>([]);
+  const [wholeBibleSearchTotal, setWholeBibleSearchTotal] = useState(0);
+  const [wholeBibleSearchLoading, setWholeBibleSearchLoading] = useState(false);
+  const [wholeBibleSearchDone, setWholeBibleSearchDone] = useState(false);
+  const [wholeBibleSearchError, setWholeBibleSearchError] = useState('');
+  const [wholeBibleVisibleCount, setWholeBibleVisibleCount] = useState(40);
+  const [savedStudies, setSavedStudies] = useState<StudyRecord[]>(() => loadData(KEYS.studies, []));
+  const [activeStudyId, setActiveStudyId] = useState('');
+  const [studySearch, setStudySearch] = useState('');
+  const [studyTitle, setStudyTitle] = useState('');
+  const [studyTheme, setStudyTheme] = useState('');
+  const [studyReference, setStudyReference] = useState('');
+  const [studyMethod, setStudyMethod] = useState('Expositivo');
+  const [studyAudience, setStudyAudience] = useState('Igreja');
+  const [studyObjective, setStudyObjective] = useState('');
+  const [studyContext, setStudyContext] = useState('');
+  const [studyObservations, setStudyObservations] = useState('');
+  const [studyInterpretation, setStudyInterpretation] = useState('');
+  const [studyApplication, setStudyApplication] = useState('');
+  const [studyConclusion, setStudyConclusion] = useState('');
+  const [studyAiResponse, setStudyAiResponse] = useState('');
+  const [studyPromptPreview, setStudyPromptPreview] = useState('');
   const [draft, setDraft] = useState<Message | null>(null);
   const [activeMessageId, setActiveMessageId] = useState('');
   const [search, setSearch] = useState('');
@@ -125,6 +157,7 @@ export default function App() {
   useEffect(() => { localStorage.setItem(BIBLE_VERSION_KEY, selectedBibleVersion); }, [selectedBibleVersion]);
   useEffect(() => { localStorage.setItem('meu-pulpito-reader-version-v1', JSON.stringify(readerVersion)); }, [readerVersion]);
   useEffect(() => { localStorage.setItem(KEYS.favorites, JSON.stringify(favoriteVerses)); }, [favoriteVerses]);
+  useEffect(() => { localStorage.setItem(KEYS.studies, JSON.stringify(savedStudies)); }, [savedStudies]);
   useEffect(() => {
     if (page !== 'bible' || booksLoaded) return;
     const controller = new AbortController();
@@ -231,6 +264,10 @@ export default function App() {
     return item.title.toLocaleLowerCase('pt-BR').includes(q) || item.reference.toLocaleLowerCase('pt-BR').includes(q);
   }).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)), [messages, search]);
   const upcomingEvents = useMemo(() => [...events].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)), [events]);
+  const filteredStudies = useMemo(() => savedStudies.filter(item => {
+    const q = studySearch.trim().toLocaleLowerCase('pt-BR');
+    return !q || [item.title, item.theme, item.reference, item.method].some(value => value.toLocaleLowerCase('pt-BR').includes(q));
+  }).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)), [savedStudies, studySearch]);
   const selectedBibleInfo = BIBLE_VERSIONS.find(version => version.id === selectedBibleVersion) ?? BIBLE_VERSIONS[0];
   const selectedBook = bibleBooks.find(book => book.slug.en === selectedBookSlug || book.slug['pt-br'] === selectedBookSlug) ?? null;
   const chapterVerseItems = useMemo(() => {
@@ -242,7 +279,7 @@ export default function App() {
   }, [chapterData, chapterSearch]);
   const pageTitle: Record<Page, string> = {
     home: 'Painel inicial', messages: 'Minhas mensagens', editor: draft?.id && messages.some(m => m.id === draft.id) ? 'Editar mensagem' : 'Nova mensagem',
-    bible: 'Bíblia e referências', agenda: 'Agenda de pregações', notes: 'Minhas anotações', settings: 'Configurações',
+    bible: 'Bíblia e referências', studies: 'Estudos bíblicos', agenda: 'Agenda de pregações', notes: 'Minhas anotações', settings: 'Configurações',
     preach: 'Modo pregação', slides: 'Apresentação'
   };
 
@@ -355,6 +392,192 @@ export default function App() {
     }
   }
 
+  async function searchWholeBible() {
+    const query = wholeBibleSearchQuery.trim();
+    if (query.length < 2) {
+      setWholeBibleSearchError('Digite pelo menos duas letras para pesquisar.');
+      setWholeBibleSearchDone(false);
+      return;
+    }
+    setWholeBibleSearchLoading(true);
+    setWholeBibleSearchError('');
+    setWholeBibleSearchDone(false);
+    setWholeBibleVisibleCount(40);
+    try {
+      const response = await fetch(BIBLE_SEARCH_API + '/verses/search', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({ version: BIBLE_SEARCH_VERSION, search: query })
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload?.msg || 'O serviço de pesquisa não respondeu corretamente.');
+      const results = Array.isArray(payload.verses) ? payload.verses as BibleTextSearchResult[] : [];
+      setWholeBibleSearchResults(results);
+      setWholeBibleSearchTotal(Number(payload.occurrence ?? results.length));
+      setWholeBibleSearchDone(true);
+    } catch (error) {
+      setWholeBibleSearchResults([]);
+      setWholeBibleSearchTotal(0);
+      setWholeBibleSearchError(error instanceof Error ? error.message : 'Não foi possível pesquisar agora. Tente novamente.');
+    } finally {
+      setWholeBibleSearchLoading(false);
+    }
+  }
+
+  function buildCurrentStudy(): StudyRecord {
+    return {
+      id: activeStudyId || makeId(),
+      title: studyTitle.trim() || studyTheme.trim() || (studyReference.trim() ? 'Estudo de ' + studyReference.trim() : 'Estudo sem título'),
+      theme: studyTheme.trim(),
+      reference: studyReference.trim(),
+      method: studyMethod,
+      audience: studyAudience,
+      objective: studyObjective.trim(),
+      context: studyContext.trim(),
+      observations: studyObservations.trim(),
+      interpretation: studyInterpretation.trim(),
+      application: studyApplication.trim(),
+      conclusion: studyConclusion.trim(),
+      aiResponse: studyAiResponse.trim(),
+      updatedAt: new Date().toISOString()
+    };
+  }
+
+  function resetStudyForm() {
+    setActiveStudyId('');
+    setStudyTitle('');
+    setStudyTheme('');
+    setStudyReference('');
+    setStudyMethod('Expositivo');
+    setStudyAudience('Igreja');
+    setStudyObjective('');
+    setStudyContext('');
+    setStudyObservations('');
+    setStudyInterpretation('');
+    setStudyApplication('');
+    setStudyConclusion('');
+    setStudyAiResponse('');
+    setStudyPromptPreview('');
+  }
+
+  function saveStudy() {
+    const item = buildCurrentStudy();
+    if (!item.theme && !item.reference && !item.objective && !item.context && !item.aiResponse && !item.title) return;
+    setSavedStudies(current => current.some(study => study.id === item.id)
+      ? current.map(study => study.id === item.id ? item : study)
+      : [item, ...current]);
+    setActiveStudyId(item.id);
+    window.alert('Estudo salvo na sua biblioteca pessoal.');
+  }
+
+  function openStudy(item: StudyRecord) {
+    setActiveStudyId(item.id);
+    setStudyTitle(item.title);
+    setStudyTheme(item.theme);
+    setStudyReference(item.reference);
+    setStudyMethod(item.method);
+    setStudyAudience(item.audience);
+    setStudyObjective(item.objective);
+    setStudyContext(item.context);
+    setStudyObservations(item.observations);
+    setStudyInterpretation(item.interpretation);
+    setStudyApplication(item.application);
+    setStudyConclusion(item.conclusion);
+    setStudyAiResponse(item.aiResponse);
+    setStudyPromptPreview('');
+    setPage('studies');
+  }
+
+  function deleteStudy(id: string) {
+    if (!window.confirm('Deseja excluir este estudo da sua biblioteca?')) return;
+    setSavedStudies(current => current.filter(item => item.id !== id));
+    if (activeStudyId === id) resetStudyForm();
+  }
+
+  function buildStudyPrompt() {
+    const item = buildCurrentStudy();
+    return [
+      'Atue como assistente de pesquisa e estudo bíblico. Ajude a preparar um estudo fiel ao texto das Escrituras, com linguagem clara em português.',
+      '',
+      'DADOS DO ESTUDO',
+      'Tema: ' + (item.theme || item.title),
+      'Passagem principal: ' + (item.reference || 'Ainda não definida'),
+      'Método desejado: ' + item.method,
+      'Público: ' + item.audience,
+      'Objetivo: ' + (item.objective || 'Ajudar a compreender e aplicar a passagem'),
+      '',
+      'MATERIAL JÁ LEVANTADO',
+      'Contexto: ' + (item.context || 'A pesquisar'),
+      'Observações: ' + (item.observations || 'A desenvolver'),
+      'Interpretação: ' + (item.interpretation || 'A desenvolver'),
+      'Aplicação: ' + (item.application || 'A desenvolver'),
+      'Conclusão: ' + (item.conclusion || 'A desenvolver'),
+      '',
+      'INSTRUÇÕES DE QUALIDADE',
+      '1. Respeite o contexto literário e histórico da passagem. Não invente autoria, datas, costumes, significados de palavras originais ou fatos históricos.',
+      '2. Diferencie claramente o que o texto afirma, o que é interpretação e o que é aplicação.',
+      '3. Use referências bíblicas para apoiar afirmações; não invente capítulos ou versículos.',
+      '4. Se houver mais de uma interpretação cristã relevante, apresente as principais com respeito e explique os argumentos, sem tratar hipótese como certeza.',
+      '5. Não atribua ao texto ideias que ele não contém e não retire versículos do contexto.',
+      '6. Não reproduza longos trechos de traduções bíblicas protegidas por direitos autorais. Prefira referências e paráfrases curtas.',
+      '7. Quando não houver informação suficiente, diga isso claramente.',
+      '',
+      'ENTREGA',
+      '- Título e ideia central',
+      '- Objetivo do estudo',
+      '- Contexto da passagem',
+      '- Observações do texto',
+      '- Explicação e interpretação por versículo ou seção',
+      '- Palavras e expressões importantes, somente quando houver base confiável',
+      '- Referências bíblicas relacionadas e por que se conectam ao tema',
+      '- Aplicações práticas para o público indicado',
+      '- Perguntas para reflexão e discussão',
+      '- Conclusão',
+      '- Um esboço de pregação expositivo com introdução, três pontos e conclusão',
+      '',
+      'Organize a resposta com títulos e tópicos, sem transformar opinião em doutrina bíblica.'
+    ].join('\n');
+  }
+
+  function openStudyWithAI() {
+    const prompt = buildStudyPrompt();
+    setStudyPromptPreview(prompt);
+    const chatTab = window.open('https://chatgpt.com/', '_blank');
+    if (chatTab) chatTab.opener = null;
+    void navigator.clipboard.writeText(prompt).then(() => {
+      window.alert('Roteiro copiado! No ChatGPT que foi aberto, cole o texto para preparar seu estudo.');
+    }).catch(() => {
+      window.alert('O roteiro está exibido abaixo. Selecione e copie o texto para usar no ChatGPT.');
+    });
+  }
+
+  function createSermonFromStudy(item = buildCurrentStudy()) {
+    const base = blankMessage();
+    const topics: Topic[] = [
+      { ...blankTopic(), title: 'Contexto e observações', verse: item.reference, explanation: [item.context, item.observations].filter(Boolean).join('\n\n') },
+      { ...blankTopic(), title: 'Interpretação bíblica', verse: item.reference, explanation: item.interpretation, application: item.application },
+      { ...blankTopic(), title: 'Desenvolvimento e aplicação', verse: item.reference, explanation: item.aiResponse, application: item.application }
+    ];
+    setDraft({
+      ...base,
+      title: item.title || item.theme || 'Novo esboço bíblico',
+      reference: item.reference,
+      category: 'Estudo bíblico',
+      introduction: item.objective || 'Objetivo do estudo: desenvolver a ideia central da passagem.',
+      topics,
+      conclusion: item.conclusion,
+      notes: item.aiResponse ? 'Material de apoio gerado com auxílio de IA:\n\n' + item.aiResponse : ''
+    });
+    setPage('editor');
+  }
+
+  function openStudyFromBible(reference: string) {
+    resetStudyForm();
+    setStudyReference(reference);
+    setStudyTitle('Estudo de ' + reference);
+    setPage('studies');
+  }
+
   function addVerse() {
     if (!verseRef.trim() || !verseText.trim()) return;
     setVerses(current => [{ id: makeId(), reference: verseRef.trim(), text: verseText.trim(), note: verseNote.trim(), version: selectedBibleVersion }, ...current]);
@@ -398,6 +621,7 @@ export default function App() {
         <button className="quick-card" onClick={() => setPage('bible')}><span className="quick-icon"><BookOpen /></span><strong>Estudar referências</strong><small>Guarde textos e observações</small></button>
         <button className="quick-card" onClick={() => setPage('agenda')}><span className="quick-icon"><CalendarDays /></span><strong>Adicionar compromisso</strong><small>Organize sua agenda</small></button>
         <button className="quick-card" onClick={() => setPage('notes')}><span className="quick-icon"><Lightbulb /></span><strong>Anotar uma ideia</strong><small>Não perca uma inspiração</small></button>
+        <button className="quick-card" onClick={() => setPage('studies')}><span className="quick-icon"><GraduationCap /></span><strong>Estudos bíblicos</strong><small>Pesquise e organize por tema</small></button>
       </section>
       <div className="content-columns">
         <section className="panel">
@@ -590,6 +814,31 @@ export default function App() {
         </div>}
       </section>
 
+      <section className="panel form-panel whole-bible-search-panel">
+        <div className="section-heading"><div><span className="eyebrow">PESQUISA EM TODA A BÍBLIA</span><h3>Encontre palavras e expressões</h3></div><span className="category-pill">BLIVRE · domínio público</span></div>
+        <label className="field-label">O que deseja pesquisar?
+          <input value={wholeBibleSearchQuery} onChange={e => setWholeBibleSearchQuery(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') void searchWholeBible(); }} placeholder="Ex.: fé, esperança, amor, perdão..." />
+        </label>
+        <p className="muted">A busca percorre os versículos da Bíblia Livre (BLIVRE). Quando você digitar mais de uma palavra, os resultados precisam conter todas elas. Esta tradução é usada apenas como fonte aberta de pesquisa; não substitui ARC, ARA, NVI, NBV, ACF ou NVT.</p>
+        <div className="settings-actions"><Button onClick={() => void searchWholeBible()} disabled={wholeBibleSearchLoading || wholeBibleSearchQuery.trim().length < 2}><Search size={16} /> {wholeBibleSearchLoading ? 'Pesquisando...' : 'Pesquisar em toda a Bíblia'}</Button><Button variant="ghost" onClick={() => { setWholeBibleSearchQuery(''); setWholeBibleSearchResults([]); setWholeBibleSearchTotal(0); setWholeBibleSearchDone(false); setWholeBibleSearchError(''); }}>Limpar</Button></div>
+        {wholeBibleSearchLoading && <div className="reader-loading"><span className="loading-spinner" /> Pesquisando nos 66 livros...</div>}
+        {wholeBibleSearchError && <div className="reader-error-panel"><strong>Não foi possível concluir a pesquisa.</strong><p>{wholeBibleSearchError}</p><Button variant="secondary" onClick={() => void searchWholeBible()}>Tentar novamente</Button></div>}
+        {wholeBibleSearchDone && <div className="whole-search-results">
+          <div className="section-heading"><div><strong className="whole-search-total">{wholeBibleSearchTotal.toLocaleString('pt-BR')} ocorrência(s)</strong><small className="whole-search-caption">Encontradas na Bíblia Livre (BLIVRE)</small></div></div>
+          {wholeBibleSearchResults.length === 0 ? <EmptyState icon={<Search />} title="Nenhuma ocorrência encontrada" text="Tente outra palavra ou expressão." /> :
+            wholeBibleSearchResults.slice(0, wholeBibleVisibleCount).map((item,index) => {
+              const reference = item.book.name + ' ' + item.chapter + ':' + item.number;
+              return <article className="whole-search-result" key={reference + '-' + index}>
+                <div className="whole-search-result-head"><strong>{reference}</strong><span>BLIVRE</span></div>
+                <p>{item.text}</p>
+                <button className="text-link" onClick={() => openStudyFromBible(reference)}><Lightbulb size={14} /> Estudar esta passagem</button>
+              </article>;
+            })}
+          {wholeBibleSearchResults.length > wholeBibleVisibleCount && <Button variant="secondary" onClick={() => setWholeBibleVisibleCount(value => value + 40)}>Mostrar mais resultados ({wholeBibleSearchResults.length - wholeBibleVisibleCount} restantes)</Button>}
+          <div className="bible-copyright"><strong>Fonte da pesquisa</strong><p>Bíblia Livre (BLIVRE, 2018), classificada como domínio público no catálogo da coleção de origem. Serviço de pesquisa: ABíbliaDigital.</p><a href="https://github.com/damarals/biblias" target="_blank" rel="noreferrer">Ver catálogo e informações da versão</a></div>
+        </div>}
+      </section>
+
       <section className="panel form-panel">
         <span className="eyebrow">SUAS TRADUÇÕES ESCOLHIDAS</span><h3>Versões que queremos integrar</h3>
         <div className="bible-version-grid">
@@ -645,6 +894,59 @@ export default function App() {
     </div>;
   }
 
+  function renderStudies() {
+    return <div className="page-stack">
+      <section className="welcome-strip">
+        <div className="welcome-strip-icon"><GraduationCap size={28} /></div>
+        <div><h3>Estude com profundidade e propósito</h3><p>Organize pesquisas bíblicas por tema, registre suas descobertas e transforme o estudo em uma mensagem para ministrar.</p></div>
+      </section>
+      <section className="panel form-panel study-editor-panel">
+        <div className="section-heading"><div><span className="eyebrow">NOVO ESTUDO OU EDIÇÃO</span><h3>{activeStudyId ? 'Editar estudo' : 'Preparar estudo bíblico'}</h3></div><Button variant="ghost" onClick={resetStudyForm}><Plus size={15} /> Novo</Button></div>
+        <div className="form-row">
+          <label className="field-label">Título do estudo<input value={studyTitle} onChange={e => setStudyTitle(e.target.value)} placeholder="Ex.: A perseverança na fé" /></label>
+          <label className="field-label">Tema / categoria<input value={studyTheme} onChange={e => setStudyTheme(e.target.value)} placeholder="Ex.: Fé, oração, família..." /></label>
+          <label className="field-label">Passagem principal<input value={studyReference} onChange={e => setStudyReference(e.target.value)} placeholder="Ex.: Hebreus 11:1-6" /></label>
+        </div>
+        <div className="form-row">
+          <label className="field-label">Método de estudo<select value={studyMethod} onChange={e => setStudyMethod(e.target.value)}><option>Expositivo</option><option>Indutivo</option><option>Temático</option><option>Biográfico</option><option>Devocional</option></select></label>
+          <label className="field-label">Público<select value={studyAudience} onChange={e => setStudyAudience(e.target.value)}><option>Igreja</option><option>Jovens</option><option>Mulheres</option><option>Homens</option><option>Novos convertidos</option><option>Crianças</option><option>Pequeno grupo</option></select></label>
+          <label className="field-label">Objetivo do estudo<input value={studyObjective} onChange={e => setStudyObjective(e.target.value)} placeholder="O que deseja ensinar?" /></label>
+        </div>
+        <label className="field-label">Contexto da passagem<textarea rows={3} value={studyContext} onChange={e => setStudyContext(e.target.value)} placeholder="Autor, destinatários, situação e contexto literário — registre apenas o que estiver fundamentado..." /></label>
+        <label className="field-label">Observações do texto<textarea rows={3} value={studyObservations} onChange={e => setStudyObservations(e.target.value)} placeholder="O que o texto diz? Quais palavras, repetições, contrastes ou acontecimentos chamam a atenção?" /></label>
+        <label className="field-label">Interpretação / explicação<textarea rows={4} value={studyInterpretation} onChange={e => setStudyInterpretation(e.target.value)} placeholder="O que a passagem significava no contexto original? Como as partes se conectam?" /></label>
+        <label className="field-label">Aplicação prática<textarea rows={3} value={studyApplication} onChange={e => setStudyApplication(e.target.value)} placeholder="Como essa mensagem pode ser vivida hoje?" /></label>
+        <label className="field-label">Conclusão<textarea rows={3} value={studyConclusion} onChange={e => setStudyConclusion(e.target.value)} placeholder="Registre a ideia final e o convite à reflexão..." /></label>
+        <div className="study-ai-box">
+          <div className="study-ai-heading"><Sparkles size={19} /><div><strong>Assistente de estudo com IA</strong><small>Prepara um roteiro para usar no ChatGPT, sem exigir chave de API.</small></div></div>
+          <p className="muted">O aplicativo copia um pedido detalhado e abre o ChatGPT. Depois, cole a resposta no campo abaixo para guardá-la junto do estudo.</p>
+          <Button onClick={openStudyWithAI}><Sparkles size={16} /> Preparar estudo com ChatGPT</Button>
+          <label className="field-label">Resposta do ChatGPT (cole aqui)
+            <textarea rows={5} value={studyAiResponse} onChange={e => setStudyAiResponse(e.target.value)} placeholder="Cole aqui o estudo ou esboço preparado pelo ChatGPT..." />
+          </label>
+          {studyPromptPreview && <div className="study-prompt-preview"><div className="section-heading"><strong>Roteiro copiado para a IA</strong><button className="text-link" onClick={() => setStudyPromptPreview('')}>Ocultar</button></div><textarea rows={7} readOnly value={studyPromptPreview} /></div>}
+        </div>
+        <div className="settings-actions study-actions">
+          <Button onClick={saveStudy}><CheckCircle2 size={16} /> Salvar estudo</Button>
+          <Button variant="secondary" onClick={() => createSermonFromStudy()}><FileText size={16} /> Transformar em esboço</Button>
+        </div>
+      </section>
+      <section className="panel">
+        <div className="section-heading"><div><span className="eyebrow">BIBLIOTECA TEMÁTICA</span><h3>Meus estudos salvos</h3></div><span className="count-pill">{savedStudies.length}</span></div>
+        <div className="search-box study-library-search"><Search size={17} /><input value={studySearch} onChange={e => setStudySearch(e.target.value)} placeholder="Buscar por título, tema ou referência..." /></div>
+        {filteredStudies.length === 0 ? <EmptyState icon={<BookMarked />} title={studySearch ? 'Nenhum estudo encontrado' : 'Sua biblioteca está começando'} text={studySearch ? 'Tente outro termo de busca.' : 'Salve seu primeiro estudo para organizar sua biblioteca por tema.'} /> :
+          <div className="study-library-grid">{filteredStudies.map(item => <article className="study-library-card" key={item.id}>
+            <div className="study-library-card-top"><span className="category-pill">{item.theme || 'Sem categoria'}</span><button className="icon-button danger-icon" onClick={() => deleteStudy(item.id)} aria-label="Excluir estudo"><Trash2 size={16} /></button></div>
+            <h3>{item.title}</h3>
+            {item.reference && <p className="study-reference"><BookOpen size={14} /> {item.reference}</p>}
+            <p className="study-preview">{item.objective || item.interpretation || item.context || 'Estudo pessoal salvo.'}</p>
+            <div className="study-library-meta"><span>{item.method}</span><span>{formatDate(item.updatedAt.slice(0,10))}</span></div>
+            <div className="study-library-actions"><Button variant="secondary" onClick={() => openStudy(item)}>Editar</Button><Button onClick={() => createSermonFromStudy(item)}><FileText size={14} /> Criar esboço</Button></div>
+          </article>)}</div>}
+      </section>
+    </div>;
+  }
+
   function renderNotes() {
     return <div className="page-stack">
       <section className="panel form-panel"><span className="eyebrow">CAPTURE UMA IDEIA</span><h3>Nova anotação</h3><label className="field-label">Título<input value={noteTitle} onChange={e => setNoteTitle(e.target.value)} placeholder="Ex.: Uma reflexão para o próximo estudo" /></label><label className="field-label">Anotação<textarea rows={5} value={noteContent} onChange={e => setNoteContent(e.target.value)} placeholder="Escreva uma ideia, uma frase, uma pergunta ou um lembrete..." /></label><Button onClick={addNote} disabled={!noteTitle.trim() && !noteContent.trim()}><Plus size={16} /> Guardar anotação</Button></section>
@@ -681,11 +983,12 @@ export default function App() {
         {page === 'preach' && renderPreach()}
         {page === 'slides' && renderSlides()}
         {page === 'bible' && renderBible()}
+        {page === 'studies' && renderStudies()}
         {page === 'agenda' && renderAgenda()}
         {page === 'notes' && renderNotes()}
         {page === 'settings' && renderSettings()}
       </div>
-      <footer className="mobile-nav">{navItems.filter(item => ['home','messages','bible','agenda','notes'].includes(item.id)).map(item => <button key={item.id} className={page === item.id ? 'mobile-active' : ''} onClick={() => setPage(item.id)}>{item.icon}<small>{item.label === 'Minhas mensagens' ? 'Mensagens' : item.label === 'Bíblia e referências' ? 'Bíblia' : item.label}</small></button>)}</footer>
+      <footer className="mobile-nav">{navItems.filter(item => ['home','messages','bible','studies','agenda','notes'].includes(item.id)).map(item => <button key={item.id} className={page === item.id ? 'mobile-active' : ''} onClick={() => setPage(item.id)}>{item.icon}<small>{item.label === 'Minhas mensagens' ? 'Mensagens' : item.label === 'Bíblia e referências' ? 'Bíblia' : item.label === 'Estudos bíblicos' ? 'Estudos' : item.label}</small></button>)}</footer>
     </main>
   </div>;
 }
