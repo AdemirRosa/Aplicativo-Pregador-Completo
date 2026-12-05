@@ -458,14 +458,9 @@ export default function App() {
         const end = parsed.verse_end ?? parsed.verse_start ?? verses.length;
         const text = verses.slice(start - 1, end).filter(Boolean).join(' ');
         if (!text) throw new Error('Não encontrei o texto dos versículos solicitados.');
-        const typedParts = raw.match(/^(.+?)\s+(\d+)\s*[:.]\s*(\d+)(?:\s*[-–]\s*(\d+))?$/) || raw.match(/^(.+?)\s+(\d+)\s+(\d+)(?:\s+(\d+))?$/);
-        const bookName = (typedParts?.[1] || parsed.book_name || parsed.book || '').toString().trim();
-        const chapterNumber = Number(parsed.chapter || typedParts?.[2]);
-        const verseStart = Number(parsed.verse_start || typedParts?.[3] || 0);
-        const verseEnd = Number(parsed.verse_end || typedParts?.[4] || 0);
-        const canonicalReference = bookName + ' ' + chapterNumber + (verseStart ? ':' + verseStart + (verseEnd > verseStart ? '-' + verseEnd : '') : '');
+        // Preserve o que a pessoa digitou no campo. A busca automática não deve
+        // reescrever a referência enquanto ela está editando ou inserindo espaços.
         setArtVerseText(text);
-        setArtReference(canonicalReference);
         setArtPreview('');
         setArtReferenceStatus('Texto carregado na tradução selecionada.');
       } catch (error) {
