@@ -1414,7 +1414,7 @@ export default function App() {
       </div>
       <aside className={'timer-panel ' + timerTone}>
         <span className="eyebrow">TEMPO RESTANTE</span><strong>{timerLabel}</strong>
-        <label>Duração <select value={duration} onChange={e => resetTimer(Number(e.target.value))}><option value={15}>15 minutos</option><option value={20}>20 minutos</option><option value={25}>25 minutos</option><option value={30}>30 minutos</option><option value={40}>40 minutos</option><option value={45}>45 minutos</option><option value={60}>60 minutos</option></select></label>
+        <label>Duração <select value={duration} onChange={e => resetTimer(Number(e.target.value))}><option value={5}>5 minutos</option><option value={10}>10 minutos</option><option value={15}>15 minutos</option><option value={20}>20 minutos</option><option value={25}>25 minutos</option><option value={30}>30 minutos</option><option value={40}>40 minutos</option><option value={45}>45 minutos</option><option value={60}>60 minutos</option></select></label>
         <div className="timer-actions"><Button onClick={() => setTimerRunning(value => !value)}>{timerRunning ? <Pause size={16} /> : <Play size={16} />}{timerRunning ? 'Pausar' : 'Iniciar'}</Button><Button variant="secondary" onClick={() => resetTimer()}><RotateCcw size={16} /> Zerar</Button></div>
         {secondsLeft === 0 && <p className="timer-finished">Tempo encerrado</p>}
       </aside>
