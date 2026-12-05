@@ -1258,12 +1258,24 @@ export default function App() {
   function saveStudy() {
     const item = buildCurrentStudy();
     const hasStudyContent = [studyTitle, studyTheme, studyReference, studyObjective, studyContext, studyObservations, studyInterpretation, studyApplication, studyConclusion, studyAiResponse].some(value => value.trim());
-    if (!hasStudyContent) return;
-    setSavedStudies(current => current.some(study => study.id === item.id)
-      ? current.map(study => study.id === item.id ? item : study)
-      : [item, ...current]);
-    setActiveStudyId(item.id);
-    window.alert('Estudo salvo na sua biblioteca pessoal.');
+    if (!hasStudyContent) {
+      window.alert('Preencha pelo menos o título, tema, referência ou conteúdo antes de salvar.');
+      return;
+    }
+    try {
+      // Persiste imediatamente, sem depender do próximo ciclo de renderização do React.
+      const current = loadData<StudyRecord[]>(KEYS.studies, []);
+      const next = current.some(study => study.id === item.id)
+        ? current.map(study => study.id === item.id ? item : study)
+        : [item, ...current];
+      localStorage.setItem(KEYS.studies, JSON.stringify(next));
+      setSavedStudies(next);
+      setActiveStudyId(item.id);
+      window.alert('Estudo salvo neste dispositivo. Se sua conta estiver conectada, ele também será sincronizado com a nuvem.');
+    } catch (error) {
+      console.error('Falha ao salvar estudo:', error);
+      window.alert('Não foi possível salvar o estudo neste navegador. Verifique o espaço disponível e as permissões de armazenamento.');
+    }
   }
 
   function openStudy(item: StudyRecord) {
