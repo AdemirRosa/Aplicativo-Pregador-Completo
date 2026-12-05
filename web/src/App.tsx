@@ -64,9 +64,9 @@ const BIBLE_VERSIONS = [
     contactUrl: 'https://www.biblica.com/permissions/', contactLabel: 'Ver regras de licenciamento'
   },
   {
-    id: 'NBV', name: 'Nova Bíblia Viva (edição aberta ONBV)', owner: 'Biblica, Inc.',
-    status: 'Edição aberta disponível — CC BY-SA 4.0',
-    access: 'A fonte oficial Open.Bible identifica esta edição como Biblica® Open Nova Bíblia Viva 2007 (ONBV), copyright © 2007, 2010 Biblica, Inc., sob Creative Commons Atribuição-CompartilhaIgual 4.0 Internacional (CC BY-SA 4.0). O leitor já oferece ONBV separadamente, com sua sigla e título próprios. A licença permite compartilhar e redistribuir o texto, desde que o título e os créditos sejam preservados; adaptações devem indicar as alterações e ser disponibilizadas sob a mesma licença. Esta edição aberta não deve ser apresentada como se fosse automaticamente idêntica a qualquer outra edição comercial chamada NBV.',
+    id: 'NBV', name: 'Biblica® Open Nova Bíblia Viva 2007 (ONBV)', owner: 'Biblica, Inc.',
+    status: 'ONBV aberta integrada; NBV comercial não confirmada',
+    access: 'O leitor já integra a edição aberta Biblica® Open Nova Bíblia Viva 2007 (ONBV), copyright © 2007, 2010 Biblica, Inc., sob Creative Commons Atribuição-CompartilhaIgual 4.0 Internacional (CC BY-SA 4.0). Essa edição permite redistribuição com título e créditos preservados; adaptações devem indicar alterações e ser disponibilizadas sob a mesma licença. A integração da ONBV não confirma nem substitui uma autorização para outra edição comercial identificada apenas como NBV.',
     permissionUrl: 'https://open.bible/bibles/biblica-open-nova-b%C3%ADblia-viva-2007', permissionLabel: 'Ver licença oficial no Open.Bible',
     contactUrl: 'https://ebible.org/find/details.php?id=poronbv', contactLabel: 'Consultar texto, downloads e termos completos'
   },
