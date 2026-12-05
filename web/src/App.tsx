@@ -7,7 +7,7 @@ import {
   Search, Settings, Trash2, Upload, X, Star, Copy, GraduationCap, Sparkles
 } from 'lucide-react';
 
-type Page = 'home' | 'messages' | 'editor' | 'bible' | 'studies' | 'agenda' | 'notes' | 'settings' | 'preach' | 'slides';
+type Page = 'home' | 'messages' | 'editor' | 'bible' | 'favorites' | 'studies' | 'agenda' | 'notes' | 'settings' | 'preach' | 'slides';
 type Topic = { id: string; title: string; verse: string; explanation: string; application: string; illustration: string };
 type Message = {
   id: string; title: string; reference: string; date: string; category: string;
@@ -19,7 +19,7 @@ type SavedVerse = { id: string; reference: string; text: string; note: string; v
 type BibleBook = { name: Record<string, string>; slug: Record<string, string>; abbrev: Record<string, string>; chapters: number; testament: 'old' | 'new' };
 type BiblePassageData = { version: string; book: string; bookName: string; chapter: number; verse: number; verseEnd: number; text: string; verses?: string[] };
 type BiblePassageMeta = { reference?: string; copyright?: string; shortName?: string; versionNotice?: { requested: string; served: string; message: string } };
-type BibleFavorite = { id: string; reference: string; text: string; version: string; versionName: string; copyright: string };
+type BibleFavorite = { id: string; reference: string; text: string; version: string; versionName: string; copyright: string; folder?: string };
 type BibleTextSearchResult = { book: { name: string; abbrev: { pt: string; en: string }; testament: string }; chapter: number; number: number; text: string };
 type LocalBibleBook = { code: string; slug: string; name: string; nameEn: string; short: string; testament: 'old' | 'new'; chapters: string[][] };
 type LocalBibleData = { version: string; title: string; copyright: string; license: string; licenseUrl: string; sourceUrl: string; sourceArchiveSha256?: string; sourceCommit?: string; sourceSha256?: string; note?: string; books: LocalBibleBook[] };
@@ -118,6 +118,7 @@ const navItems: { id: Page; label: string; icon: ReactNode }[] = [
   { id: 'home', label: 'Início', icon: <Home size={19} /> },
   { id: 'messages', label: 'Minhas mensagens', icon: <FileText size={19} /> },
   { id: 'bible', label: 'Bíblia e referências', icon: <BookOpen size={19} /> },
+  { id: 'favorites', label: 'Versículos favoritos', icon: <Star size={19} /> },
   { id: 'studies', label: 'Estudos bíblicos', icon: <GraduationCap size={19} /> },
   { id: 'agenda', label: 'Agenda', icon: <CalendarDays size={19} /> },
   { id: 'notes', label: 'Anotações', icon: <NotebookPen size={19} /> }
@@ -169,6 +170,9 @@ export default function App() {
   const [compareLoading, setCompareLoading] = useState(false);
   const [compareError, setCompareError] = useState('');
   const [favoriteVerses, setFavoriteVerses] = useState<BibleFavorite[]>(() => loadData(KEYS.favorites, []));
+  const [favoriteFolders, setFavoriteFolders] = useState<string[]>(() => loadData('meu-pulpito-favorite-folders-v1', ['Geral', 'Pregações', 'Fé', 'Família', 'Oração', 'Salvação']));
+  const [activeFavoriteFolder, setActiveFavoriteFolder] = useState('Todas');
+  const [newFavoriteFolder, setNewFavoriteFolder] = useState('');
   const [wholeBibleSearchQuery, setWholeBibleSearchQuery] = useState('');
   const [wholeBibleSearchVersion, setWholeBibleSearchVersion] = useState<string>('almeida-livre');
   const [wholeBibleSearchCopyright, setWholeBibleSearchCopyright] = useState('');
@@ -220,6 +224,7 @@ export default function App() {
   useEffect(() => { localStorage.setItem(BIBLE_VERSION_KEY, selectedBibleVersion); }, [selectedBibleVersion]);
   useEffect(() => { localStorage.setItem('meu-pulpito-reader-version-v1', JSON.stringify(readerVersion)); }, [readerVersion]);
   useEffect(() => { localStorage.setItem(KEYS.favorites, JSON.stringify(favoriteVerses)); }, [favoriteVerses]);
+  useEffect(() => { localStorage.setItem('meu-pulpito-favorite-folders-v1', JSON.stringify(favoriteFolders)); }, [favoriteFolders]);
   useEffect(() => { localStorage.setItem(KEYS.studies, JSON.stringify(savedStudies)); }, [savedStudies]);
   useEffect(() => {
     const needsOnbv = page === 'bible' && (
@@ -578,7 +583,7 @@ export default function App() {
   }, [chapterData, chapterSearch]);
   const pageTitle: Record<Page, string> = {
     home: 'Painel inicial', messages: 'Minhas mensagens', editor: draft?.id && messages.some(m => m.id === draft.id) ? 'Editar mensagem' : 'Nova mensagem',
-    bible: 'Bíblia e referências', studies: 'Estudos bíblicos', agenda: 'Agenda de pregações', notes: 'Minhas anotações', settings: 'Configurações',
+    bible: 'Bíblia e referências', favorites: 'Versículos favoritos', studies: 'Estudos bíblicos', agenda: 'Agenda de pregações', notes: 'Minhas anotações', settings: 'Configurações',
     preach: 'Modo pregação', slides: 'Apresentação'
   };
 
@@ -608,7 +613,7 @@ export default function App() {
   function beginSlides(id: string) { setActiveMessageId(id); setSlideIndex(0); setPage('slides'); }
   function resetTimer(nextDuration = duration) { setTimerRunning(false); setDuration(nextDuration); setSecondsLeft(nextDuration * 60); }
   function exportBackup() {
-    const data = { app: 'Meu Púlpito', version: 1, exportedAt: new Date().toISOString(), messages, events, notes, verses, favoriteVerses, studies: savedStudies };
+    const data = { app: 'Meu Púlpito', version: 1, exportedAt: new Date().toISOString(), messages, events, notes, verses, favoriteVerses, favoriteFolders, studies: savedStudies };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a'); link.href = url; link.download = 'meu-pulpito-backup.json'; link.click();
@@ -620,7 +625,7 @@ export default function App() {
       const data = JSON.parse(await file.text());
       if (!Array.isArray(data.messages)) throw new Error('Arquivo inválido');
       setMessages(data.messages); setEvents(Array.isArray(data.events) ? data.events : []);
-      setNotes(Array.isArray(data.notes) ? data.notes : []); setVerses(Array.isArray(data.verses) ? data.verses : []); setFavoriteVerses(Array.isArray(data.favoriteVerses) ? data.favoriteVerses : []); setSavedStudies(Array.isArray(data.studies) ? data.studies : []);
+      setNotes(Array.isArray(data.notes) ? data.notes : []); setVerses(Array.isArray(data.verses) ? data.verses : []); setFavoriteVerses(Array.isArray(data.favoriteVerses) ? data.favoriteVerses : []); setFavoriteFolders(Array.isArray(data.favoriteFolders) && data.favoriteFolders.length ? data.favoriteFolders : ['Geral', 'Pregações', 'Fé', 'Família', 'Oração', 'Salvação']); setSavedStudies(Array.isArray(data.studies) ? data.studies : []);
       window.alert('Backup restaurado com sucesso.');
     } catch { window.alert('Não foi possível ler esse backup.'); }
     event.target.value = '';
@@ -681,7 +686,7 @@ export default function App() {
   function toggleBibleFavorite(reference: string, text: string, version: string, versionName: string, copyright: string) {
     const existing = favoriteVerses.find(item => item.reference === reference && item.version === version);
     if (existing) setFavoriteVerses(current => current.filter(item => item.id !== existing.id));
-    else setFavoriteVerses(current => [{ id: makeId(), reference, text, version, versionName, copyright }, ...current]);
+    else setFavoriteVerses(current => [{ id: makeId(), reference, text, version, versionName, copyright, folder: favoriteFolders.includes(activeFavoriteFolder) ? activeFavoriteFolder : 'Geral' }, ...current]);
   }
   async function copyBibleVerse(reference: string, text: string, versionName: string) {
     try {
@@ -1331,15 +1336,7 @@ export default function App() {
         <Button onClick={addVerse} disabled={!verseRef.trim() || !verseText.trim()}><Plus size={16} /> Salvar referência</Button>
       </section>
 
-      <section className="panel">
-        <div className="section-heading"><div><span className="eyebrow">VERSÍCULOS MARCADOS</span><h3>Meus favoritos</h3></div><span className="count-pill">{favoriteVerses.length}</span></div>
-        {favoriteVerses.length === 0 ? <EmptyState icon={<Star />} title="Nenhum versículo favoritado" text="Toque na estrela ao lado de um versículo para guardá-lo aqui." /> : favoriteVerses.map(item => <article className="favorite-verse-card" key={item.id}>
-          <div className="favorite-verse-head"><strong>{item.reference}</strong><span className="category-pill">{item.versionName}</span></div>
-          <p>{item.text}</p>
-          <div className="favorite-verse-foot"><small>{item.version}</small><button className="text-link" onClick={() => { setReaderVersion(item.version); void goToBibleReference(item.reference); }}>Abrir no leitor <ChevronRight size={14} /></button><button className="icon-button danger-icon" onClick={() => setFavoriteVerses(current => current.filter(v => v.id !== item.id))} aria-label="Remover favorito"><Trash2 size={16} /></button></div>
-          {item.copyright && <small className="favorite-copyright">{item.copyright}</small>}
-        </article>)}
-      </section>
+      
 
       <section className="panel">
         <div className="section-heading"><div><span className="eyebrow">REFERÊNCIAS GUARDADAS</span><h3>Caderno pessoal</h3></div><span className="count-pill">{verses.length}</span></div>
@@ -1419,6 +1416,52 @@ export default function App() {
     </div>;
   }
 
+  function createFavoriteFolder() {
+    const name = newFavoriteFolder.trim();
+    if (!name) return;
+    if (favoriteFolders.some(folder => folder.toLocaleLowerCase('pt-BR') === name.toLocaleLowerCase('pt-BR'))) {
+      window.alert('Já existe uma pasta com esse nome.');
+      return;
+    }
+    setFavoriteFolders(current => [...current, name]);
+    setNewFavoriteFolder('');
+    setActiveFavoriteFolder(name);
+  }
+
+  function removeFavoriteFolder(folder: string) {
+    if (folder === 'Geral') return;
+    if (!window.confirm('Excluir a pasta "' + folder + '"? Os versículos serão movidos para Geral.')) return;
+    setFavoriteFolders(current => current.filter(item => item !== folder));
+    setFavoriteVerses(current => current.map(item => item.folder === folder ? { ...item, folder: 'Geral' } : item));
+    if (activeFavoriteFolder === folder) setActiveFavoriteFolder('Todas');
+  }
+
+  function renderFavorites() {
+    const filteredFavorites = favoriteVerses.filter(item => activeFavoriteFolder === 'Todas' || (item.folder || 'Geral') === activeFavoriteFolder);
+    return <div className="page-stack">
+      <section className="welcome-strip"><div className="welcome-strip-icon"><Star size={28} /></div><div><h3>Sua biblioteca de versículos</h3><p>Organize os textos bíblicos por assunto e encontre rapidamente os versículos que deseja usar nas pregações.</p></div></section>
+      <section className="panel form-panel favorite-folder-creator">
+        <span className="eyebrow">ORGANIZAÇÃO PESSOAL</span><h3>Criar uma pasta</h3>
+        <div className="favorite-folder-create-row"><label className="field-label">Nome da pasta<input value={newFavoriteFolder} onChange={e => setNewFavoriteFolder(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') createFavoriteFolder(); }} placeholder="Ex.: Gratidão, Esperança..." /></label><Button onClick={createFavoriteFolder} disabled={!newFavoriteFolder.trim()}><Plus size={16} /> Criar pasta</Button></div>
+        <div className="favorite-folder-chips">
+          {favoriteFolders.map(folder => <span className="favorite-folder-chip" key={folder}><button onClick={() => setActiveFavoriteFolder(folder)}>{folder}</button>{folder !== 'Geral' && <button className="favorite-folder-remove" onClick={() => removeFavoriteFolder(folder)} aria-label={'Excluir pasta ' + folder}><X size={12} /></button>}</span>)}
+        </div>
+      </section>
+      <section className="panel">
+        <div className="section-heading"><div><span className="eyebrow">VERSÍCULOS MARCADOS</span><h3>Meus favoritos</h3></div><span className="count-pill">{filteredFavorites.length} / {favoriteVerses.length}</span></div>
+        <label className="field-label favorite-filter-label">Exibir pasta
+          <select value={activeFavoriteFolder} onChange={e => setActiveFavoriteFolder(e.target.value)}><option value="Todas">Todas as pastas</option>{favoriteFolders.map(folder => <option value={folder} key={folder}>{folder}</option>)}</select>
+        </label>
+        {filteredFavorites.length === 0 ? <EmptyState icon={<Star />} title={favoriteVerses.length === 0 ? 'Nenhum versículo favoritado' : 'Esta pasta está vazia'} text={favoriteVerses.length === 0 ? 'Toque na estrela ao lado de um versículo no leitor para guardá-lo aqui.' : 'Mova um versículo para esta pasta ou escolha outra pasta.'} /> : filteredFavorites.map(item => <article className="favorite-verse-card" key={item.id}>
+          <div className="favorite-verse-head"><strong>{item.reference}</strong><span className="category-pill">{item.versionName}</span></div>
+          <p>{item.text}</p>
+          <div className="favorite-verse-foot"><small>{item.version}</small><label className="favorite-move-label">Pasta<select aria-label={'Mover ' + item.reference + ' para uma pasta'} value={item.folder || 'Geral'} onChange={e => setFavoriteVerses(current => current.map(v => v.id === item.id ? { ...v, folder: e.target.value } : v))}>{favoriteFolders.map(folder => <option value={folder} key={folder}>{folder}</option>)}</select></label><button className="text-link" onClick={() => { setReaderVersion(item.version); void goToBibleReference(item.reference); }}>Abrir no leitor <ChevronRight size={14} /></button><button className="icon-button danger-icon" onClick={() => setFavoriteVerses(current => current.filter(v => v.id !== item.id))} aria-label="Remover favorito"><Trash2 size={16} /></button></div>
+          {item.copyright && <small className="favorite-copyright">{item.copyright}</small>}
+        </article>)}
+      </section>
+    </div>;
+  }
+
   function renderNotes() {
     return <div className="page-stack">
       <section className="panel form-panel"><span className="eyebrow">CAPTURE UMA IDEIA</span><h3>Nova anotação</h3><label className="field-label">Título<input value={noteTitle} onChange={e => setNoteTitle(e.target.value)} placeholder="Ex.: Uma reflexão para o próximo estudo" /></label><label className="field-label">Anotação<textarea rows={5} value={noteContent} onChange={e => setNoteContent(e.target.value)} placeholder="Escreva uma ideia, uma frase, uma pergunta ou um lembrete..." /></label><Button onClick={addNote} disabled={!noteTitle.trim() && !noteContent.trim()}><Plus size={16} /> Guardar anotação</Button></section>
@@ -1455,12 +1498,13 @@ export default function App() {
         {page === 'preach' && renderPreach()}
         {page === 'slides' && renderSlides()}
         {page === 'bible' && renderBible()}
+        {page === 'favorites' && renderFavorites()}
         {page === 'studies' && renderStudies()}
         {page === 'agenda' && renderAgenda()}
         {page === 'notes' && renderNotes()}
         {page === 'settings' && renderSettings()}
       </div>
-      <footer className="mobile-nav">{navItems.filter(item => ['home','messages','bible','studies','agenda','notes'].includes(item.id)).map(item => <button key={item.id} className={page === item.id ? 'mobile-active' : ''} onClick={() => setPage(item.id)}>{item.icon}<small>{item.label === 'Minhas mensagens' ? 'Mensagens' : item.label === 'Bíblia e referências' ? 'Bíblia' : item.label === 'Estudos bíblicos' ? 'Estudos' : item.label}</small></button>)}</footer>
+      <footer className="mobile-nav">{navItems.filter(item => ['home','messages','bible','favorites','studies','agenda','notes'].includes(item.id)).map(item => <button key={item.id} className={page === item.id ? 'mobile-active' : ''} onClick={() => setPage(item.id)}>{item.icon}<small>{item.label === 'Minhas mensagens' ? 'Mensagens' : item.label === 'Bíblia e referências' ? 'Bíblia' : item.label === 'Estudos bíblicos' ? 'Estudos' : item.label === 'Versículos favoritos' ? 'Favoritos' : item.label}</small></button>)}</footer>
     </main>
   </div>;
 }
