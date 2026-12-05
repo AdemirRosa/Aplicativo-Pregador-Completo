@@ -448,11 +448,11 @@ export default function App() {
         const passageResponse = await fetch(BIBLE_API + '/' + encodeURIComponent(readerVersion) + '/' + encodeURIComponent(parsed.book_slug) + '/' + parsed.chapter + '?locale=pt-br');
         const passagePayload = await passageResponse.json();
         if (!passageResponse.ok) throw new Error(passagePayload?.error?.message || 'Não foi possível carregar o texto bíblico.');
-        const verses = passagePayload.data?.verses || [];
+        const verses: string[] = passagePayload.data?.verses || [];
         const start = parsed.verse_start ?? 1;
         const end = parsed.verse_end ?? parsed.verse_start ?? verses.length;
-        const selected = verses.filter((verse: any) => verse.verse >= start && verse.verse <= end);
-        const text = selected.map((verse: any) => typeof verse === 'string' ? verse : verse.text).filter(Boolean).join(' ');
+        // A API retorna os versículos do capítulo como uma lista de textos simples.
+        const text = verses.slice(start - 1, end).filter(Boolean).join(' ');
         if (!text) throw new Error('Não encontrei o texto dos versículos solicitados.');
         setArtVerseText(text);
         setArtReference(parsed.reference || query);
