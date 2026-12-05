@@ -2129,6 +2129,28 @@ export default function App() {
     setArtPreview('');
   }
 
+  async function formatArtReference() {
+    const raw = artReference.trim().replace(/\s+/g, ' ');
+    if (!raw) return;
+    const plain = raw.match(/^(.+?)\s+(\d+)\s+(\d+)(?:\s+(\d+))?$/);
+    const query = plain ? plain[1] + ' ' + plain[2] + ':' + plain[3] + (plain[4] ? '-' + plain[4] : '') : raw;
+    try {
+      const response = await fetch(BIBLE_API + '/parse?q=' + encodeURIComponent(query) + '&version=' + encodeURIComponent(artBibleVersion) + '&locale=pt-br');
+      const payload = await response.json();
+      if (!response.ok) return;
+      const parsed = payload.data;
+      const typed = raw.match(/^(.+?)\s+(\d+)\s*[:.]\s*(\d+)(?:\s*[-–]\s*(\d+))?$/) || plain;
+      const book = (parsed.book_name || parsed.book || typed?.[1] || '').toString().trim();
+      const chapter = Number(parsed.chapter || typed?.[2]);
+      const start = Number(parsed.verse_start || typed?.[3] || 0);
+      const end = Number(parsed.verse_end || typed?.[4] || 0);
+      if (!book || !chapter) return;
+      setArtReference(book + ' ' + chapter + (start ? ':' + start + (end > start ? '-' + end : '') : ''));
+    } catch {
+      // Mantém o texto digitado se a consulta de formatação não estiver disponível.
+    }
+  }
+
   async function generateSermonArt() {
     setArtGenerating(true);
     try {
@@ -2295,7 +2317,7 @@ export default function App() {
         <label className="field-label">Texto complementar<textarea rows={2} value={artSubtitle} onChange={e => { setArtSubtitle(e.target.value); setArtPreview(''); }} placeholder="Convite, tema da pregação ou mensagem curta..." /></label>
         <label className="field-label">Versículo ou texto bíblico<textarea rows={5} value={artVerseText} onChange={e => { setArtVerseText(e.target.value); setArtPreview(''); }} placeholder="Digite o texto bíblico que deseja destacar..." /></label>
         <label className="field-label">Tradução bíblica<select value={artBibleVersion} onChange={e => { setArtBibleVersion(e.target.value); setArtPreview(''); }}>{OPEN_BIBLE_VERSIONS.map(version => <option key={version.id} value={version.id}>{version.label}</option>)}</select></label>
-        <label className="field-label">Referência bíblica<input value={artReference} onChange={e => { setArtReference(e.target.value); setArtPreview(''); }} placeholder="Ex.: João 3 16 ou Mateus 6 5 15" /><small>Digite com ou sem pontuação. O texto será buscado na tradução escolhida.</small>{artReferenceStatus && <small className="muted">{artReferenceStatus}</small>}</label>
+        <label className="field-label">Referência bíblica<input value={artReference} onChange={e => { setArtReference(e.target.value); setArtPreview(''); }} onBlur={() => void formatArtReference()} placeholder="Ex.: João 3 16 ou Mateus 6 5 15" /><small>Digite com ou sem pontuação. O texto será buscado na tradução escolhida.</small>{artReferenceStatus && <small className="muted">{artReferenceStatus}</small>}</label>
         <label className="field-label">Nome da igreja / rodapé<input value={artFooter} onChange={e => { setArtFooter(e.target.value); setArtPreview(''); }} placeholder="Ex.: Universal Catu III - Aruanha" /></label>
         <label className="field-label">Modelo de cores<select value={artTheme} onChange={e => { setArtTheme(e.target.value); setArtPreview(''); }}><option value="oliva">Verde oliva e dourado</option><option value="azul">Azul profundo e dourado</option><option value="vinho">Vinho elegante</option><option value="areia">Areia clássico</option></select></label>
         <div className="art-upload-grid">
