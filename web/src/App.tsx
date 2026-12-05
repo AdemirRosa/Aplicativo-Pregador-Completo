@@ -693,6 +693,24 @@ export default function App() {
   }
 
   function normalizeBibleSearchText(value: string) {
+    return value
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLocaleLowerCase('pt-BR')
+      .replace(/[’‘`]/g, "'")
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function tokenizeBibleSearch(value: string) {
+    return normalizeBibleSearchText(value).match(/[\p{L}\p{N}]+/gu) ?? [];
+  }
+
+  function matchesWholeBibleSearch(text: string, terms: string[]) {
+    if (!text || terms.length === 0) return false;
+    const normalizedText = normalizeBibleSearchText(text);
+    return terms.every(term => {
+      const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\  function normalizeBibleSearchText(value: string) {
     return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
   }
 
@@ -702,14 +720,15 @@ export default function App() {
       const wholeWord = new RegExp('(^|[^a-z0-9])' + term + '($|[^a-z0-9])');
       return wholeWord.test(normalizedText);
     });
+  }');
+      const wholeWord = new RegExp('(^|[^\\p{L}\\p{N}])' + escaped + '($|[^\\p{L}\\p{N}])', 'u');
+      return wholeWord.test(normalizedText);
+    });
   }
 
   async function searchWholeBible() {
     const query = wholeBibleSearchQuery.trim();
-    const terms = normalizeBibleSearchText(query)
-      .split(/\s+/)
-      .map(term => term.replace(/[^a-z0-9]/g, ''))
-      .filter(Boolean);
+    const terms = tokenizeBibleSearch(query);
     if (query.length < 2 || terms.length === 0) {
       setWholeBibleSearchError('Digite uma palavra ou expressão válida com pelo menos duas letras.');
       setWholeBibleSearchDone(false);
@@ -742,7 +761,7 @@ export default function App() {
             const chapter = book.chapters[chapterIndex];
             for (let verseIndex = 0; verseIndex < chapter.length; verseIndex += 1) {
               const text = chapter[verseIndex];
-              if (matchesWholeBibleSearch(text, terms)) {
+              if (typeof text === 'string' && text.trim() && matchesWholeBibleSearch(text, terms)) {
                 localResults.push({
                   book: { name: book.name, abbrev: { pt: book.short, en: book.code }, testament: book.testament },
                   chapter: chapterIndex + 1,
@@ -807,7 +826,7 @@ export default function App() {
         if (!bookName) continue;
         const firstVerse = Number(passage.verse || 1);
         passage.verses.forEach((text: string, index: number) => {
-          if (typeof text !== 'string' || !matchesWholeBibleSearch(text, terms)) return;
+          if (typeof text !== 'string' || !text.trim() || !matchesWholeBibleSearch(text, terms)) return;
           const number = firstVerse + index;
           const key = (passage.book || bookName) + '-' + passage.chapter + '-' + number;
           if (seen.has(key)) return;
