@@ -128,7 +128,8 @@ const navItems: { id: Page; label: string; icon: ReactNode }[] = [
   { id: 'studies', label: 'Estudos bíblicos', icon: <GraduationCap size={19} /> },
   { id: 'agenda', label: 'Agenda', icon: <CalendarDays size={19} /> },
   { id: 'history', label: 'Histórico de pregações', icon: <BookMarked size={19} /> },
-  { id: 'notes', label: 'Anotações', icon: <NotebookPen size={19} /> }
+  { id: 'notes', label: 'Anotações', icon: <NotebookPen size={19} /> },
+  { id: 'settings', label: 'Configurações', icon: <Settings size={19} /> }
 ];
 
 export default function App() {
@@ -2378,7 +2379,7 @@ export default function App() {
       <div className="brand"><div className="brand-icon"><BookOpen size={24} /></div><div><strong>Meu Púlpito</strong><small>PREPARAÇÃO E PALAVRA</small></div></div>
       <div className="sidebar-label">MENU PRINCIPAL</div>
       <nav>{navItems.map(item => <button key={item.id} className={'nav-item ' + (page === item.id || (page === 'editor' && item.id === 'messages') ? 'active' : '')} onClick={() => setPage(item.id)}>{item.icon}<span>{item.label}</span></button>)}</nav>
-      <div className="sidebar-bottom"><div className="offline-indicator"><span /> Disponível neste dispositivo</div><button className={'nav-item ' + (page === 'settings' ? 'active' : '')} onClick={() => setPage('settings')}><Settings size={19} /><span>Configurações</span></button></div>
+      <div className="sidebar-bottom"><div className="offline-indicator"><span /> Disponível neste dispositivo</div></div>
       <div className="sidebar-quote">“Tudo seja feito com decência e ordem.”<small>1 Coríntios 14:40</small></div>
     </aside>
     <main className="main-area">
@@ -2399,7 +2400,7 @@ export default function App() {
         {page === 'notes' && renderNotes()}
         {page === 'settings' && renderSettings()}
       </div>
-      <footer className="mobile-nav">{navItems.filter(item => ['home','messages','bible','favorites','artstudio','studies','agenda','notes'].includes(item.id)).map(item => <button key={item.id} className={page === item.id ? 'mobile-active' : ''} onClick={() => setPage(item.id)}>{item.icon}<small>{item.label === 'Minhas mensagens' ? 'Mensagens' : item.label === 'Bíblia e referências' ? 'Bíblia' : item.label === 'Estudos bíblicos' ? 'Estudos' : item.label === 'Versículos favoritos' ? 'Favoritos' : item.label === 'Artes para pregação' ? 'Artes' : item.label}</small></button>)}</footer>
+      <footer className="mobile-nav">{navItems.filter(item => ['home','messages','bible','favorites','artstudio','studies','agenda','notes','settings'].includes(item.id)).map(item => <button key={item.id} className={page === item.id ? 'mobile-active' : ''} onClick={() => setPage(item.id)}>{item.icon}<small>{item.label === 'Minhas mensagens' ? 'Mensagens' : item.label === 'Bíblia e referências' ? 'Bíblia' : item.label === 'Estudos bíblicos' ? 'Estudos' : item.label === 'Versículos favoritos' ? 'Favoritos' : item.label === 'Artes para pregação' ? 'Artes' : item.label}</small></button>)}</footer>
     </main>
   </div>;
 }
