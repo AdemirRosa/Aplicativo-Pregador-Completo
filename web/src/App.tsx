@@ -1028,7 +1028,7 @@ export default function App() {
     });
     setAuthBusy(false);
     if (error) setAuthError(error.message);
-    else setAuthNotice('Se o endereço estiver cadastrado, você receberá um e-mail com as instruções de recuperação.');
+    else setAuthNotice('Se o endereço estiver cadastrado, você receberá um link para redefinir a senha. Por segurança, o link terá validade de 1 hora; se expirar, solicite outro. Verifique também a caixa de spam.');
   }
 
 
