@@ -2141,11 +2141,12 @@ export default function App() {
       const parsed = payload.data;
       const typed = raw.match(/^(.+?)\s+(\d+)\s*[:.]\s*(\d+)(?:\s*[-–]\s*(\d+))?$/) || plain;
       const book = (parsed.book_name || parsed.book || typed?.[1] || '').toString().trim();
+      const formattedBook = book.replace(/^(\d+\s*)?([a-zà-ú])/i, (_match, number = '', initial) => number + initial.toLocaleUpperCase('pt-BR'));
       const chapter = Number(parsed.chapter || typed?.[2]);
       const start = Number(parsed.verse_start || typed?.[3] || 0);
       const end = Number(parsed.verse_end || typed?.[4] || 0);
-      if (!book || !chapter) return;
-      setArtReference(book + ' ' + chapter + (start ? ':' + start + (end > start ? '-' + end : '') : ''));
+      if (!formattedBook || !chapter) return;
+      setArtReference(formattedBook + ' ' + chapter + (start ? ':' + start + (end > start ? '-' + end : '') : ''));
     } catch {
       // Mantém o texto digitado se a consulta de formatação não estiver disponível.
     }
