@@ -309,7 +309,7 @@ export default function App() {
   function beginSlides(id: string) { setActiveMessageId(id); setSlideIndex(0); setPage('slides'); }
   function resetTimer(nextDuration = duration) { setTimerRunning(false); setDuration(nextDuration); setSecondsLeft(nextDuration * 60); }
   function exportBackup() {
-    const data = { app: 'Meu Púlpito', version: 1, exportedAt: new Date().toISOString(), messages, events, notes, verses, favoriteVerses };
+    const data = { app: 'Meu Púlpito', version: 1, exportedAt: new Date().toISOString(), messages, events, notes, verses, favoriteVerses, studies: savedStudies };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a'); link.href = url; link.download = 'meu-pulpito-backup.json'; link.click();
@@ -321,7 +321,7 @@ export default function App() {
       const data = JSON.parse(await file.text());
       if (!Array.isArray(data.messages)) throw new Error('Arquivo inválido');
       setMessages(data.messages); setEvents(Array.isArray(data.events) ? data.events : []);
-      setNotes(Array.isArray(data.notes) ? data.notes : []); setVerses(Array.isArray(data.verses) ? data.verses : []); setFavoriteVerses(Array.isArray(data.favoriteVerses) ? data.favoriteVerses : []);
+      setNotes(Array.isArray(data.notes) ? data.notes : []); setVerses(Array.isArray(data.verses) ? data.verses : []); setFavoriteVerses(Array.isArray(data.favoriteVerses) ? data.favoriteVerses : []); setSavedStudies(Array.isArray(data.studies) ? data.studies : []);
       window.alert('Backup restaurado com sucesso.');
     } catch { window.alert('Não foi possível ler esse backup.'); }
     event.target.value = '';
@@ -545,6 +545,10 @@ export default function App() {
     setStudyPromptPreview(prompt);
     const chatTab = window.open('https://chatgpt.com/', '_blank');
     if (chatTab) chatTab.opener = null;
+    if (!navigator.clipboard?.writeText) {
+      window.alert('O roteiro está exibido abaixo. Selecione e copie o texto para usar no ChatGPT.');
+      return;
+    }
     void navigator.clipboard.writeText(prompt).then(() => {
       window.alert('Roteiro copiado! No ChatGPT que foi aberto, cole o texto para preparar seu estudo.');
     }).catch(() => {
@@ -960,7 +964,7 @@ export default function App() {
   function renderSettings() {
     return <div className="page-stack">
       <section className="welcome-strip"><div className="welcome-strip-icon"><Settings size={28} /></div><div><h3>Seu aplicativo, do seu jeito</h3><p>O Meu Púlpito foi preparado para uso pessoal e guarda seus conteúdos neste dispositivo.</p></div></section>
-      <section className="panel form-panel"><span className="eyebrow">SEUS DADOS</span><h3>Backup e restauração</h3><p className="muted">Faça uma cópia de segurança dos seus esboços, agenda, anotações e referências. Guarde o arquivo em um local seguro.</p><div className="settings-actions"><Button onClick={exportBackup}><Download size={17} /> Exportar backup</Button><label className="button button-secondary file-button"><Upload size={17} /> Restaurar backup<input type="file" accept="application/json,.json" onChange={importBackup} /></label></div></section>
+      <section className="panel form-panel"><span className="eyebrow">SEUS DADOS</span><h3>Backup e restauração</h3><p className="muted">Faça uma cópia de segurança dos seus esboços, estudos bíblicos, agenda, anotações e referências. Guarde o arquivo em um local seguro.</p><div className="settings-actions"><Button onClick={exportBackup}><Download size={17} /> Exportar backup</Button><label className="button button-secondary file-button"><Upload size={17} /> Restaurar backup<input type="file" accept="application/json,.json" onChange={importBackup} /></label></div></section>
       <section className="panel form-panel"><span className="eyebrow">DISPONIBILIDADE</span><h3>Instalar no seu dispositivo</h3><p className="muted">No Android e Windows, use a opção de instalar aplicativo no navegador. No iPhone e iPad, abra no Safari, toque em Compartilhar e escolha “Adicionar à Tela de Início”.</p><div className="platform-tags"><span>Android</span><span>iPhone e iPad</span><span>Tablet</span><span>Windows</span></div></section>
       <section className="panel form-panel"><span className="eyebrow">PRÓXIMAS ETAPAS</span><h3>Recursos planejados</h3><ul className="roadmap-list"><li><CheckCircle2 size={17} /> Biblioteca pessoal e editor de mensagens</li><li><CheckCircle2 size={17} /> Modo pregação com cronômetro</li><li><CheckCircle2 size={17} /> Agenda, anotações e backup</li><li><Clock3 size={17} /> Sincronização em nuvem entre dispositivos</li><li><Clock3 size={17} /> Projeção remota por QR Code</li><li><Clock3 size={17} /> Bíblia integrada com versões disponíveis</li><li><Clock3 size={17} /> Assistente para estruturar slides</li></ul></section>
       <p className="muted tiny">Meu Púlpito · Versão inicial de desenvolvimento · Seus dados ficam salvos neste navegador.</p>
