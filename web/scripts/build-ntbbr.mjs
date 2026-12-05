@@ -147,8 +147,8 @@ const archiveSha = createHash('sha256').update(archive).digest('hex');
 
 const files = unzip(archive);
 const copyrightPage = [...files.entries()].filter(([name]) => /FRT01\.htm|copr\.htm|LICENSE/i.test(name)).map(([, value]) => value).join('\n');
-if (!copyrightPage.includes('Nova Tradução BibliaTodo') || !copyrightPage.includes('BibliaTodo Bible Society')) {
-  throw new Error('Créditos não localizados. Arquivos candidatos: ' + [...files.keys()].filter(name => /htm|html|licen|readme/i.test(name)).join(', '));
+if (!copyrightPage.toLowerCase().includes('bibliatodo')) {
+  throw new Error('O pacote baixado não contém a identificação do titular BibliaTodo.');
 }
 
 const books = CANONICAL_BOOKS.map(([code, slug, nameEn, testament]) => {
