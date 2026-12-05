@@ -158,7 +158,7 @@ export default function App() {
   const [accessError, setAccessError] = useState('');
   const [accessRequests, setAccessRequests] = useState<AccessRequest[]>([]);
   const [accessLoading, setAccessLoading] = useState(false);
-  const [accessApprovalStatus, setAccessApprovalStatus] = useState<'checking' | 'approved' | 'pending' | 'rejected' | 'missing' | 'error'>('checking');
+  const [accessApprovalStatus, setAccessApprovalStatus] = useState<'checking' | 'approved' | 'pending' | 'rejected' | 'suspended' | 'missing' | 'error'>('checking');
   const [syncReady, setSyncReady] = useState(false);
   const [cloudStatus, setCloudStatus] = useState('Entre na sua conta para ativar a sincronização.');
   const [cloudError, setCloudError] = useState('');
@@ -343,7 +343,7 @@ export default function App() {
       const { data, error } = await supabase.from('access_requests').select('status').eq('email', (authUser.email || '').toLowerCase()).order('created_at', { ascending: false }).limit(1).maybeSingle();
       if (!active) return;
       if (error) { setAccessApprovalStatus('error'); return; }
-      setAccessApprovalStatus(data?.status === 'approved' ? 'approved' : data?.status === 'rejected' ? 'rejected' : data?.status === 'pending' ? 'pending' : 'missing');
+      setAccessApprovalStatus(data?.status === 'approved' ? 'approved' : data?.status === 'rejected' ? 'rejected' : data?.status === 'suspended' ? 'suspended' : data?.status === 'pending' ? 'pending' : 'missing');
     }
     void checkAccess();
     return () => { active = false; };
@@ -2751,7 +2751,7 @@ export default function App() {
     </section></main>;
   }
   if (!authUser || (authUser.email?.toLowerCase() !== ADMIN_EMAIL && accessApprovalStatus !== 'approved')) {
-    const gateMessage = !authUser ? 'Para utilizar o Meu Púlpito, solicite autorização e entre com sua conta.' : accessApprovalStatus === 'pending' ? 'Sua solicitação está aguardando a aprovação do administrador.' : accessApprovalStatus === 'rejected' ? 'Sua solicitação não foi aprovada. Entre em contato com o administrador.' : accessApprovalStatus === 'error' ? 'Não foi possível verificar sua autorização. Tente novamente mais tarde.' : 'Não encontramos uma solicitação aprovada para este e-mail. Envie seu pedido abaixo.';
+    const gateMessage = !authUser ? 'Para utilizar o Meu Púlpito, solicite autorização e entre com sua conta.' : accessApprovalStatus === 'pending' ? 'Sua solicitação está aguardando a aprovação do administrador.' : accessApprovalStatus === 'rejected' ? 'Sua solicitação não foi aprovada. Entre em contato com o administrador.' : accessApprovalStatus === 'suspended' ? 'Seu acesso está temporariamente suspenso. Entre em contato com o administrador.' : accessApprovalStatus === 'error' ? 'Não foi possível verificar sua autorização. Tente novamente mais tarde.' : 'Não encontramos uma solicitação aprovada para este e-mail. Envie seu pedido abaixo.';
     return <main className="auth-gate"><section className="panel form-panel">
       <div className="brand"><div className="brand-icon"><BookOpen size={24}/></div><div><strong>Meu Púlpito</strong><small>PREPARAÇÃO E PALAVRA</small></div></div>
       <h2>Acesso mediante autorização</h2><p className="muted">{gateMessage}</p>
