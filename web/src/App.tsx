@@ -634,15 +634,29 @@ export default function App() {
       setWholeBibleSearchDone(false);
       return;
     }
+
+    const versionInfo = OPEN_BIBLE_VERSIONS.find(version => version.id === wholeBibleSearchVersion);
+    if (!versionInfo) {
+      setWholeBibleSearchError('Esta tradução ainda não está disponível para pesquisa.');
+      setWholeBibleSearchDone(false);
+      return;
+    }
+
     setWholeBibleSearchLoading(true);
     setWholeBibleSearchError('');
     setWholeBibleSearchDone(false);
+    setWholeBibleSearchCopyright('');
     setWholeBibleVisibleCount(40);
+
     try {
-      if (wholeBibleSearchVersion === 'onbv') {
-        if (!onbvData) throw new Error(onbvError || 'A edição ONBV ainda está sendo carregada. Aguarde e tente novamente.');
+      if (wholeBibleSearchVersion === 'onbv' || wholeBibleSearchVersion === 'jfaal') {
+        const localData = wholeBibleSearchVersion === 'onbv' ? onbvData : jfaalData;
+        const localError = wholeBibleSearchVersion === 'onbv' ? onbvError : jfaalError;
+        if (localError) throw new Error(localError);
+        if (!localData) throw new Error('A edição ' + versionInfo.short + ' ainda está sendo carregada. Aguarde e tente novamente.');
+
         const localResults: BibleTextSearchResult[] = [];
-        for (const book of onbvData.books) {
+        for (const book of localData.books) {
           for (let chapterIndex = 0; chapterIndex < book.chapters.length; chapterIndex += 1) {
             const chapter = book.chapters[chapterIndex];
             for (let verseIndex = 0; verseIndex < chapter.length; verseIndex += 1) {
@@ -658,50 +672,89 @@ export default function App() {
             }
           }
         }
+        setWholeBibleSearchCopyright(localData.copyright);
         setWholeBibleSearchResults(localResults);
         setWholeBibleSearchTotal(localResults.length);
         setWholeBibleSearchDone(true);
         return;
       }
-      const response = await fetch(BIBLE_SEARCH_API + '/verses/search', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-        body: JSON.stringify({ version: BIBLE_SEARCH_VERSION, search: query })
-      });
-      const payload = await response.json();
-      if (!response.ok) throw new Error(payload?.msg || 'O serviço de pesquisa não respondeu corretamente.');
-      if (!Array.isArray(payload.verses)) {
-        throw new Error('A fonte bíblica retornou uma resposta em formato inesperado.');
+
+      const searchBooks = versionInfo.testament === 'new'
+        ? bibleBooks.filter(book => book.testament === 'new')
+        : bibleBooks;
+      if (searchBooks.length === 0) throw new Error('Não foi possível carregar a lista de livros desta tradução.');
+
+      // A API aceita até 50 referências por chamada. Agrupamos capítulos para
+      // pesquisar a Bíblia inteira sem disparar uma requisição por versículo.
+      const references = searchBooks.flatMap(book =>
+        Array.from({ length: book.chapters }, (_, index) => (book.slug.en || book.slug['pt-br']) + ' ' + (index + 1))
+      );
+      const batches: string[][] = [];
+      for (let index = 0; index < references.length; index += 50) {
+        batches.push(references.slice(index, index + 50));
       }
 
-      // A API procura trechos de texto. O Meu Púlpito confirma palavras inteiras
-      // para não misturar "amor" com "amoroso", "amores" ou palavras semelhantes.
-      const seen = new Set<string>();
-      const results = (payload.verses as BibleTextSearchResult[])
-        .filter(item =>
-          item &&
-          typeof item.text === 'string' &&
-          item.text.length > 0 &&
-          item.book &&
-          typeof item.book.name === 'string' &&
-          item.book.name.trim().length > 0 &&
-          Number.isInteger(item.chapter) &&
-          Number.isInteger(item.number)
-        )
-        .filter(item => matchesWholeBibleSearch(item.text, terms))
-        .filter(item => {
-          const key = (item.book.abbrev?.pt || item.book.name) + '-' + item.chapter + '-' + item.number;
-          if (seen.has(key)) return false;
-          seen.add(key);
-          return true;
-        });
+      const passages: any[] = [];
+      let copyright = '';
+      for (let index = 0; index < batches.length; index += 4) {
+        const batchResults = await Promise.all(batches.slice(index, index + 4).map(async refs => {
+          const url = BIBLE_API + '/passages?refs=' + encodeURIComponent(refs.join(',')) + '&version=' + encodeURIComponent(wholeBibleSearchVersion);
+          const response = await fetch(url);
+          const payload = await response.json();
+          if (!response.ok || !Array.isArray(payload.data)) {
+            throw new Error(payload?.error?.message || 'A fonte bíblica não retornou todos os capítulos para a pesquisa.');
+          }
+          if ((payload.meta?.failed ?? 0) > 0 || (payload.meta?.resolved !== undefined && payload.meta.resolved !== refs.length)) {
+            throw new Error('A fonte não conseguiu resolver todos os capítulos de ' + versionInfo.short + '. Nenhum resultado parcial foi apresentado.');
+          }
+          return { data: payload.data as any[], copyright: payload.meta?.copyright || '' };
+        }));
+        for (const result of batchResults) {
+          passages.push(...result.data);
+          if (!copyright && result.copyright) copyright = result.copyright;
+        }
+      }
 
+      const results: BibleTextSearchResult[] = [];
+      const seen = new Set<string>();
+      for (const passage of passages) {
+        if (!Array.isArray(passage.verses)) continue;
+        const sourceBook = searchBooks.find(book =>
+          book.slug.en === passage.book || book.slug['pt-br'] === passage.book
+        );
+        const bookName = passage.bookName || sourceBook?.name['pt-br'] || sourceBook?.name.en;
+        if (!bookName) continue;
+        const firstVerse = Number(passage.verse || 1);
+        passage.verses.forEach((text: string, index: number) => {
+          if (typeof text !== 'string' || !matchesWholeBibleSearch(text, terms)) return;
+          const number = firstVerse + index;
+          const key = (passage.book || bookName) + '-' + passage.chapter + '-' + number;
+          if (seen.has(key)) return;
+          seen.add(key);
+          results.push({
+            book: {
+              name: bookName,
+              abbrev: {
+                pt: sourceBook?.abbrev.pt || sourceBook?.abbrev['pt-br'] || bookName,
+                en: sourceBook?.abbrev.en || sourceBook?.slug.en || passage.book
+              },
+              testament: sourceBook?.testament || 'new'
+            },
+            chapter: Number(passage.chapter),
+            number,
+            text
+          });
+        });
+      }
+
+      setWholeBibleSearchCopyright(copyright);
       setWholeBibleSearchResults(results);
       setWholeBibleSearchTotal(results.length);
       setWholeBibleSearchDone(true);
     } catch (error) {
       setWholeBibleSearchResults([]);
       setWholeBibleSearchTotal(0);
+      setWholeBibleSearchCopyright('');
       setWholeBibleSearchError(error instanceof Error ? error.message : 'Não foi possível pesquisar agora. Tente novamente.');
     } finally {
       setWholeBibleSearchLoading(false);
