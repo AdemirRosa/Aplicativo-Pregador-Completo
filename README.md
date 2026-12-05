@@ -16,12 +16,12 @@ Aplicativo pessoal para organizar mensagens, estudos bíblicos e a preparação 
 - Modo pregação com navegação entre seções e cronômetro visual.
 - Prévia de apresentação em slides.
 - Catálogo das seis traduções solicitadas (ARC, ARA, NVI, NBV, ACF e NVT), com situação de licenciamento, titular identificado e links oficiais para consulta ou pedido de autorização. As edições protegidas só serão ativadas no leitor após a confirmação da licença e de uma fonte autorizada.
-- A edição Biblica® Open Nova Bíblia Viva (ONBV) permanece disponível como tradução aberta separada; ela não é renomeada automaticamente como NBV.
+- A edição Biblica® Open Nova Bíblia Viva 2007 (ONBV) está disponível separadamente no leitor, identificada com seu título e sigla corretos. A fonte oficial Open.Bible informa a licença Creative Commons Atribuição-CompartilhaIgual 4.0 Internacional (CC BY-SA 4.0), copyright © 2007, 2010 Biblica, Inc. O aplicativo exibe os créditos e o link para a fonte junto à leitura. A licença exige preservar título e avisos de direitos autorais; adaptações devem indicar as alterações e ser compartilhadas sob a mesma licença. ONBV não é apresentada como se fosse automaticamente idêntica a outra edição comercial chamada NBV.
 - Leitor bíblico conectado à API aberta Midvash: lista de livros, navegação por capítulos, busca por referência, filtro de palavras no capítulo, comparação entre traduções abertas e favoritos.
 - Pesquisa textual em toda a Bíblia usando a edição Bíblia Livre (BLIVRE), identificada como domínio público no catálogo de origem; os resultados mostram livro, capítulo e versículo e podem iniciar um estudo temático.
 - Biblioteca de estudos bíblicos organizada por tema, referência e método, com edição, busca e conversão de estudo em esboço de pregação.
 - Assistente de estudo: prepara um roteiro de pesquisa para copiar no ChatGPT; a resposta pode ser colada no estudo e guardada no dispositivo.
-- Traduções abertas identificadas no leitor: Bíblia Livre (Almeida 1819), Open Nova Bíblia Viva (ONBV), Bíblia Nova Versão de Acesso Livre (NVA) e Bíblia Portuguesa Mundial (BPM). A atribuição/licença retornada pelo provedor é exibida junto ao texto.
+- Traduções abertas identificadas no leitor: Bíblia Livre (Almeida 1819), Biblica® Open Nova Bíblia Viva 2007 (ONBV), Bíblia Nova Versão de Acesso Livre (NVA) e Bíblia Portuguesa Mundial (BPM). Para ONBV, o leitor apresenta também o crédito e a licença CC BY-SA 4.0 com link para a fonte oficial.
 - Cache local dos livros e capítulos já consultados para leitura offline posterior.
 - Caderno pessoal de referências bíblicas, identificando a tradução associada a cada anotação.
 - Agenda de compromissos.
