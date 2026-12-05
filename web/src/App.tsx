@@ -805,7 +805,7 @@ export default function App() {
   }, [chapterData, chapterSearch]);
   const pageTitle: Record<Page, string> = {
     home: 'Painel inicial', messages: 'Minhas mensagens', editor: draft?.id && messages.some(m => m.id === draft.id) ? 'Editar mensagem' : 'Nova mensagem',
-    bible: 'Bíblia e referências', favorites: 'Versículos favoritos', artstudio: 'Artes para pregação', studies: 'Estudos bíblicos', agenda: 'Agenda de pregações', notes: 'Minhas anotações', settings: 'Configurações',
+    bible: 'Bíblia e referências', favorites: 'Versículos favoritos', artstudio: 'Artes para pregação', studies: 'Estudos bíblicos', agenda: 'Agenda de pregações', history: 'Histórico de pregações', notes: 'Minhas anotações', settings: 'Configurações',
     preach: 'Modo pregação', slides: 'Apresentação'
   };
 
