@@ -15,9 +15,18 @@ type Message = {
 };
 type AgendaEvent = { id: string; title: string; date: string; time: string; place: string; messageId: string };
 type Note = { id: string; title: string; content: string; updatedAt: string };
-type SavedVerse = { id: string; reference: string; text: string; note: string };
+type SavedVerse = { id: string; reference: string; text: string; note: string; version?: string };
 
 const KEYS = { messages: 'meu-pulpito-messages-v1', events: 'meu-pulpito-events-v1', notes: 'meu-pulpito-notes-v1', verses: 'meu-pulpito-verses-v1' };
+const BIBLE_VERSION_KEY = 'meu-pulpito-bible-version-v1';
+const BIBLE_VERSIONS = [
+  { id: 'ARC', name: 'Almeida Revista e Corrigida', owner: 'Sociedade Bíblica do Brasil', access: 'A API.Bible lista esta tradução sob licença padrão. É necessário contratar/aceitar a licença aplicável antes de exibir o texto.', status: 'Licença padrão necessária' },
+  { id: 'ARA', name: 'Almeida Revista e Atualizada', owner: 'Sociedade Bíblica do Brasil', access: 'A API.Bible lista esta tradução sob licença padrão. É necessário contratar/aceitar a licença aplicável antes de exibir o texto.', status: 'Licença padrão necessária' },
+  { id: 'NVI', name: 'Nova Versão Internacional', owner: 'Biblica, Inc.', access: 'A API.Bible indica licença exclusiva para a NVI em português. A autorização deve ser negociada diretamente com a Biblica.', status: 'Autorização específica necessária' },
+  { id: 'NBV', name: 'Nova Bíblia Viva', owner: 'Direitos da edição a confirmar', access: 'Existe uma edição aberta chamada Biblica® Open Nova Bíblia Viva (ONBV). Ela não deve ser tratada automaticamente como idêntica à edição NBV solicitada; precisamos confirmar a edição e os termos antes de ativá-la.', status: 'Confirmar edição e licença' },
+  { id: 'ACF', name: 'Almeida Corrigida Fiel', owner: 'Sociedade Bíblica Trinitariana do Brasil', access: 'Ainda precisamos confirmar uma fonte de texto e a autorização de uso desta edição no aplicativo.', status: 'Fonte e autorização a confirmar' },
+  { id: 'NVT', name: 'Nova Versão Transformadora', owner: 'Tyndale House Publishers / Editora Mundo Cristão', access: 'A API.Bible lista esta tradução sob licença padrão. É necessário contratar/aceitar a licença aplicável antes de exibir o texto.', status: 'Licença padrão necessária' }
+] as const;
 const makeId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const today = () => new Date().toISOString().slice(0, 10);
 function loadData<T>(key: string, fallback: T): T {
@@ -54,6 +63,7 @@ export default function App() {
   const [events, setEvents] = useState<AgendaEvent[]>(() => loadData(KEYS.events, []));
   const [notes, setNotes] = useState<Note[]>(() => loadData(KEYS.notes, []));
   const [verses, setVerses] = useState<SavedVerse[]>(() => loadData(KEYS.verses, []));
+  const [selectedBibleVersion, setSelectedBibleVersion] = useState<string>(() => localStorage.getItem(BIBLE_VERSION_KEY) || 'ARC');
   const [draft, setDraft] = useState<Message | null>(null);
   const [activeMessageId, setActiveMessageId] = useState('');
   const [search, setSearch] = useState('');
@@ -77,6 +87,7 @@ export default function App() {
   useEffect(() => { localStorage.setItem(KEYS.events, JSON.stringify(events)); }, [events]);
   useEffect(() => { localStorage.setItem(KEYS.notes, JSON.stringify(notes)); }, [notes]);
   useEffect(() => { localStorage.setItem(KEYS.verses, JSON.stringify(verses)); }, [verses]);
+  useEffect(() => { localStorage.setItem(BIBLE_VERSION_KEY, selectedBibleVersion); }, [selectedBibleVersion]);
   useEffect(() => {
     if (!timerRunning) return;
     const timer = window.setInterval(() => {
@@ -94,6 +105,7 @@ export default function App() {
     return item.title.toLocaleLowerCase('pt-BR').includes(q) || item.reference.toLocaleLowerCase('pt-BR').includes(q);
   }).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)), [messages, search]);
   const upcomingEvents = useMemo(() => [...events].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)), [events]);
+  const selectedBibleInfo = BIBLE_VERSIONS.find(version => version.id === selectedBibleVersion) ?? BIBLE_VERSIONS[0];
   const pageTitle: Record<Page, string> = {
     home: 'Painel inicial', messages: 'Minhas mensagens', editor: draft?.id && messages.some(m => m.id === draft.id) ? 'Editar mensagem' : 'Nova mensagem',
     bible: 'Bíblia e referências', agenda: 'Agenda de pregações', notes: 'Minhas anotações', settings: 'Configurações',
@@ -155,7 +167,7 @@ export default function App() {
   }
   function addVerse() {
     if (!verseRef.trim() || !verseText.trim()) return;
-    setVerses(current => [{ id: makeId(), reference: verseRef.trim(), text: verseText.trim(), note: verseNote.trim() }, ...current]);
+    setVerses(current => [{ id: makeId(), reference: verseRef.trim(), text: verseText.trim(), note: verseNote.trim(), version: selectedBibleVersion }, ...current]);
     setVerseRef(''); setVerseText(''); setVerseNote('');
   }
 
@@ -293,15 +305,47 @@ export default function App() {
 
   function renderBible() {
     return <div className="page-stack">
-      <section className="welcome-strip"><div className="welcome-strip-icon"><BookOpen size={28} /></div><div><h3>Seu caderno de referências bíblicas</h3><p>Registre passagens, transcreva o texto na tradução que utiliza e guarde suas observações.</p></div></section>
-      <section className="panel form-panel"><span className="eyebrow">NOVA REFERÊNCIA</span><h3>Guardar passagem bíblica</h3>
+      <section className="welcome-strip">
+        <div className="welcome-strip-icon"><BookOpen size={28} /></div>
+        <div><h3>Bíblia de estudo do Meu Púlpito</h3><p>Escolha sua tradução preferida e organize as referências usadas nos seus estudos e mensagens.</p></div>
+      </section>
+      <section className="panel form-panel">
+        <span className="eyebrow">SUAS TRADUÇÕES</span>
+        <h3>Versão bíblica principal</h3>
+        <label className="field-label">Escolha a tradução
+          <select value={selectedBibleVersion} onChange={e => setSelectedBibleVersion(e.target.value)}>
+            {BIBLE_VERSIONS.map(version => <option value={version.id} key={version.id}>{version.id} — {version.name}</option>)}
+          </select>
+        </label>
+        <div className="bible-version-grid">
+          {BIBLE_VERSIONS.map(version => <button type="button" key={version.id} className={'bible-version-card ' + (selectedBibleVersion === version.id ? 'selected' : '')} onClick={() => setSelectedBibleVersion(version.id)}>
+            <span className="bible-version-code">{version.id}</span>
+            <strong>{version.name}</strong>
+            <small>{version.status}</small>
+          </button>)}
+        </div>
+        <div className="bible-license-note">
+          <div className="bible-license-top"><strong>{selectedBibleInfo.id} · {selectedBibleInfo.name}</strong><span>{selectedBibleInfo.status}</span></div>
+          <p>{selectedBibleInfo.access}</p>
+          <small>Titular indicado / referência: {selectedBibleInfo.owner}</small>
+        </div>
+        <p className="muted">A escolha da versão já fica salva neste dispositivo. A leitura automática de capítulos completos será ligada depois que a fonte e as permissões de cada edição estiverem confirmadas. Não vamos usar cópias não autorizadas nem apresentar uma edição diferente como se fosse a mesma.</p>
+        <a className="bible-source-link" href="https://www.api.bible/bibles" target="_blank" rel="noreferrer">Consultar catálogo e licenças da API.Bible <ChevronRight size={15} /></a>
+      </section>
+      <section className="panel form-panel">
+        <span className="eyebrow">CADERNO DE ESTUDO</span><h3>Guardar uma referência bíblica</h3>
         <label className="field-label">Livro, capítulo e versículo<input value={verseRef} onChange={e => setVerseRef(e.target.value)} placeholder="Ex.: Salmos 23:1-6" /></label>
-        <label className="field-label">Texto bíblico<textarea rows={4} value={verseText} onChange={e => setVerseText(e.target.value)} placeholder="Digite ou cole o texto na tradução de sua preferência..." /></label>
+        <label className="field-label">Texto bíblico na versão selecionada<textarea rows={4} value={verseText} onChange={e => setVerseText(e.target.value)} placeholder="Digite ou cole o trecho da sua Bíblia..." /></label>
         <label className="field-label">Sua observação<textarea rows={2} value={verseNote} onChange={e => setVerseNote(e.target.value)} placeholder="O que chamou sua atenção nesta passagem?" /></label>
+        <div className="bible-save-meta"><span>Versão vinculada</span><strong>{selectedBibleVersion}</strong></div>
         <Button onClick={addVerse} disabled={!verseRef.trim() || !verseText.trim()}><Plus size={16} /> Salvar referência</Button>
       </section>
-      <section className="panel"><div className="section-heading"><div><span className="eyebrow">BIBLIOTECA PESSOAL</span><h3>Referências guardadas</h3></div><span className="count-pill">{verses.length}</span></div>
-        {verses.length === 0 ? <EmptyState icon={<BookMarked />} title="Nenhuma referência salva" text="Suas passagens favoritas e anotações aparecerão aqui." /> : verses.map(item => <article className="verse-card" key={item.id}><div className="verse-card-head"><strong>{item.reference}</strong><button className="icon-button danger-icon" onClick={() => setVerses(current => current.filter(v => v.id !== item.id))}><Trash2 size={16} /></button></div><p>{item.text}</p>{item.note && <small>Minha observação: {item.note}</small>}</article>)}
+      <section className="panel">
+        <div className="section-heading"><div><span className="eyebrow">BIBLIOTECA PESSOAL</span><h3>Referências guardadas</h3></div><span className="count-pill">{verses.length}</span></div>
+        {verses.length === 0 ? <EmptyState icon={<BookMarked />} title="Nenhuma referência salva" text="Suas passagens favoritas e anotações aparecerão aqui." /> : verses.map(item => <article className="verse-card" key={item.id}>
+          <div className="verse-card-head"><strong>{item.reference}</strong><div className="verse-card-actions"><span className="category-pill">{item.version || 'Versão não informada'}</span><button className="icon-button danger-icon" onClick={() => setVerses(current => current.filter(v => v.id !== item.id))} aria-label="Excluir referência"><Trash2 size={16} /></button></div></div>
+          <p>{item.text}</p>{item.note && <small>Minha observação: {item.note}</small>}
+        </article>)}
       </section>
     </div>;
   }
