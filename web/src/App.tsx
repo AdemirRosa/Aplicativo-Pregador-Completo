@@ -725,13 +725,17 @@ export default function App() {
 
   useEffect(() => {
     if (page !== 'preach' && page !== 'slides') return;
+    const message = messages.find(item => item.id === activeMessageId);
+    const topicCount = message?.topics.length ?? 0;
+    const sectionCount = topicCount + 2;
+    const slideCount = topicCount + 3;
     function handlePresentationKeys(event: KeyboardEvent) {
       const target = event.target as HTMLElement | null;
       if (target && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON'].includes(target.tagName))) return;
       if (event.key === 'ArrowRight' || event.key === 'PageDown') {
         event.preventDefault();
-        if (page === 'slides') setSlideIndex(value => Math.min(Math.max(0, slideItems.length - 1), value + 1));
-        else setSectionIndex(value => Math.min(Math.max(0, sections.length - 1), value + 1));
+        if (page === 'slides') setSlideIndex(value => Math.min(Math.max(0, slideCount - 1), value + 1));
+        else setSectionIndex(value => Math.min(Math.max(0, sectionCount - 1), value + 1));
       } else if (event.key === 'ArrowLeft' || event.key === 'PageUp') {
         event.preventDefault();
         if (page === 'slides') setSlideIndex(value => Math.max(0, value - 1));
@@ -745,13 +749,13 @@ export default function App() {
         else setSectionIndex(0);
       } else if (event.key === 'End') {
         event.preventDefault();
-        if (page === 'slides') setSlideIndex(Math.max(0, slideItems.length - 1));
-        else setSectionIndex(Math.max(0, sections.length - 1));
+        if (page === 'slides') setSlideIndex(Math.max(0, slideCount - 1));
+        else setSectionIndex(Math.max(0, sectionCount - 1));
       }
     }
     window.addEventListener('keydown', handlePresentationKeys);
     return () => window.removeEventListener('keydown', handlePresentationKeys);
-  }, [page, sections.length, slideItems.length, secondsLeft]);
+  }, [page, activeMessageId, messages, secondsLeft]);
 
   const activeMessage = messages.find(item => item.id === activeMessageId) ?? null;
   const filteredMessages = useMemo(() => messages.filter(item => {
