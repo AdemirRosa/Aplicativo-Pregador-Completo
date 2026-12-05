@@ -1738,6 +1738,25 @@ export default function App() {
     }
   }
 
+  async function shareGeneratedArt(dataUrl: string) {
+    try {
+      const response = await fetch(dataUrl);
+      const blob = await response.blob();
+      const file = new File([blob], 'meu-pulpito-arte-pregacao.png', { type: 'image/png' });
+      if (navigator.share && navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: 'Arte para pregação', text: 'Criado no Meu Púlpito' });
+      } else {
+        const link = document.createElement('a');
+        link.href = dataUrl;
+        link.download = 'meu-pulpito-arte-pregacao.png';
+        link.click();
+        window.alert('Imagem salva. Agora você pode anexá-la ao WhatsApp ou a outra rede social.');
+      }
+    } catch (error) {
+      if ((error as Error).name !== 'AbortError') window.alert('Não foi possível compartilhar automaticamente. Baixe a imagem e envie pelo aplicativo desejado.');
+    }
+  }
+
   function downloadSermonArt() {
     if (!artPreview) return;
     const link = document.createElement('a');
@@ -1763,7 +1782,7 @@ export default function App() {
           <label className="field-label">Logomarca da igreja (opcional)<input type="file" accept="image/*" onChange={e => readArtImage(e, setArtLogoImage)} /><small>PNG transparente recomendado, até 8 MB.</small>{artLogoImage && <button type="button" className="text-link" onClick={() => { setArtLogoImage(''); setArtPreview(''); }}>Remover logomarca</button>}</label>
         </div>
         <div className="settings-actions"><Button onClick={() => void generateSermonArt()} disabled={artGenerating}><Sparkles size={16} /> {artGenerating ? 'Gerando arte...' : 'Gerar prévia da arte'}</Button></div>
-        {artPreview && <div className="art-studio-preview"><img src={artPreview} alt="Prévia da arte para pregação" /><div className="settings-actions"><Button onClick={downloadSermonArt}><Download size={16} /> Baixar PNG</Button><Button variant="secondary" onClick={() => { setShareImageData(artPreview); void shareFavoriteImage(); }}><Upload size={16} /> Compartilhar</Button></div></div>}
+        {artPreview && <div className="art-studio-preview"><img src={artPreview} alt="Prévia da arte para pregação" /><div className="settings-actions"><Button onClick={downloadSermonArt}><Download size={16} /> Baixar PNG</Button><Button variant="secondary" onClick={() => void shareGeneratedArt(artPreview)}><Upload size={16} /> Compartilhar</Button></div></div>}
       </section>
     </div>;
   }
@@ -1845,7 +1864,7 @@ export default function App() {
         {page === 'notes' && renderNotes()}
         {page === 'settings' && renderSettings()}
       </div>
-      <footer className="mobile-nav">{navItems.filter(item => ['home','messages','bible','favorites','studies','agenda','notes'].includes(item.id)).map(item => <button key={item.id} className={page === item.id ? 'mobile-active' : ''} onClick={() => setPage(item.id)}>{item.icon}<small>{item.label === 'Minhas mensagens' ? 'Mensagens' : item.label === 'Bíblia e referências' ? 'Bíblia' : item.label === 'Estudos bíblicos' ? 'Estudos' : item.label === 'Versículos favoritos' ? 'Favoritos' : item.label}</small></button>)}</footer>
+      <footer className="mobile-nav">{navItems.filter(item => ['home','messages','bible','favorites','artstudio','studies','agenda','notes'].includes(item.id)).map(item => <button key={item.id} className={page === item.id ? 'mobile-active' : ''} onClick={() => setPage(item.id)}>{item.icon}<small>{item.label === 'Minhas mensagens' ? 'Mensagens' : item.label === 'Bíblia e referências' ? 'Bíblia' : item.label === 'Estudos bíblicos' ? 'Estudos' : item.label === 'Versículos favoritos' ? 'Favoritos' : item.label === 'Artes para pregação' ? 'Artes' : item.label}</small></button>)}</footer>
     </main>
   </div>;
 }
