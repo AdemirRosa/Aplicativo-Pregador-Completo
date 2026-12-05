@@ -216,6 +216,7 @@ export default function App() {
   const [artTitle, setArtTitle] = useState('Uma palavra para o seu coração');
   const [artSubtitle, setArtSubtitle] = useState('');
   const [artReference, setArtReference] = useState('');
+  const [artBibleVersion, setArtBibleVersion] = useState<string>(() => loadData('meu-pulpito-art-bible-version-v1', 'almeida-livre'));
   const [artReferenceStatus, setArtReferenceStatus] = useState('');
   const [artVerseText, setArtVerseText] = useState('');
   const [artFooter, setArtFooter] = useState('');
@@ -434,37 +435,41 @@ export default function App() {
   }, [authUser?.id, syncReady, messages, events, notes, verses, favoriteVerses, favoriteFolders, savedStudies]);
 
   useEffect(() => {
-    const raw = artReference.trim().replace(/\\s+/g, ' ');
+    localStorage.setItem('meu-pulpito-art-bible-version-v1', JSON.stringify(artBibleVersion));
+  }, [artBibleVersion]);
+
+  useEffect(() => {
+    const raw = artReference.trim().replace(/\s+/g, ' ');
     if (!raw) { setArtReferenceStatus(''); return; }
-    const plain = raw.match(/^(.+?)\\s+(\\d+)\\s+(\\d+)(?:\\s+(\\d+))?$/);
+    const plain = raw.match(/^(.+?)\s+(\d+)\s+(\d+)(?:\s+(\d+))?$/);
     const query = plain ? plain[1] + ' ' + plain[2] + ':' + plain[3] + (plain[4] ? '-' + plain[4] : '') : raw;
     const timer = window.setTimeout(async () => {
       setArtReferenceStatus('Buscando passagem bíblica...');
       try {
-        const parsedResponse = await fetch(BIBLE_API + '/parse?q=' + encodeURIComponent(query) + '&version=' + encodeURIComponent(readerVersion) + '&locale=pt-br');
+        const parsedResponse = await fetch(BIBLE_API + '/parse?q=' + encodeURIComponent(query) + '&version=' + encodeURIComponent(artBibleVersion) + '&locale=pt-br');
         const parsedPayload = await parsedResponse.json();
         if (!parsedResponse.ok) throw new Error(parsedPayload?.error?.message || 'Referência não encontrada.');
         const parsed = parsedPayload.data;
-        const passageResponse = await fetch(BIBLE_API + '/' + encodeURIComponent(readerVersion) + '/' + encodeURIComponent(parsed.book_slug) + '/' + parsed.chapter + '?locale=pt-br');
+        const passageResponse = await fetch(BIBLE_API + '/' + encodeURIComponent(artBibleVersion) + '/' + encodeURIComponent(parsed.book_slug) + '/' + parsed.chapter + '?locale=pt-br');
         const passagePayload = await passageResponse.json();
         if (!passageResponse.ok) throw new Error(passagePayload?.error?.message || 'Não foi possível carregar o texto bíblico.');
         const verses: string[] = passagePayload.data?.verses || [];
         const start = parsed.verse_start ?? 1;
         const end = parsed.verse_end ?? parsed.verse_start ?? verses.length;
-        // A API retorna os versículos do capítulo como uma lista de textos simples.
         const text = verses.slice(start - 1, end).filter(Boolean).join(' ');
         if (!text) throw new Error('Não encontrei o texto dos versículos solicitados.');
+        const bookName = parsed.book_name || parsed.book || plain?.[1] || raw.split(/\s+\d/)[0];
+        const canonicalReference = bookName + ' ' + parsed.chapter + (parsed.verse_start ? ':' + parsed.verse_start + (parsed.verse_end && parsed.verse_end !== parsed.verse_start ? '-' + parsed.verse_end : '') : '');
         setArtVerseText(text);
-        setArtReference(parsed.reference || query);
+        setArtReference(canonicalReference);
         setArtPreview('');
-        setArtReferenceStatus('Texto bíblico preenchido automaticamente.');
+        setArtReferenceStatus('Texto carregado na tradução selecionada.');
       } catch (error) {
         setArtReferenceStatus(error instanceof Error ? error.message : 'Não foi possível localizar essa referência.');
       }
     }, 650);
     return () => window.clearTimeout(timer);
-  }, [artReference, readerVersion]);
-
+  }, [artReference, artBibleVersion]);
   useEffect(() => {
     const needsOnbv = page === 'bible' && (
       readerVersion === 'onbv' ||
@@ -2290,7 +2295,8 @@ export default function App() {
         <label className="field-label">Título principal<input value={artTitle} onChange={e => { setArtTitle(e.target.value); setArtPreview(''); }} placeholder="Ex.: Deus renova suas forças" /></label>
         <label className="field-label">Texto complementar<textarea rows={2} value={artSubtitle} onChange={e => { setArtSubtitle(e.target.value); setArtPreview(''); }} placeholder="Convite, tema da pregação ou mensagem curta..." /></label>
         <label className="field-label">Versículo ou texto bíblico<textarea rows={5} value={artVerseText} onChange={e => { setArtVerseText(e.target.value); setArtPreview(''); }} placeholder="Digite o texto bíblico que deseja destacar..." /></label>
-        <label className="field-label">Referência bíblica<input value={artReference} onChange={e => { setArtReference(e.target.value); setArtPreview(''); }} placeholder="Ex.: João 3 16 ou Mateus 6 5 15" /><small>Digite com ou sem pontuação. O texto bíblico será buscado automaticamente; também aceita capítulo inteiro, como Salmos 23.</small>{artReferenceStatus && <small className="muted">{artReferenceStatus}</small>}</label>
+        <label className="field-label">Tradução bíblica<select value={artBibleVersion} onChange={e => { setArtBibleVersion(e.target.value); setArtPreview(''); }}>{OPEN_BIBLE_VERSIONS.map(version => <option key={version.id} value={version.id}>{version.label}</option>)}</select></label>
+        <label className="field-label">Referência bíblica<input value={artReference} onChange={e => { setArtReference(e.target.value); setArtPreview(''); }} placeholder="Ex.: João 3 16 ou Mateus 6 5 15" /><small>Digite com ou sem pontuação. O texto será buscado na tradução escolhida.</small>{artReferenceStatus && <small className="muted">{artReferenceStatus}</small>}</label>
         <label className="field-label">Nome da igreja / rodapé<input value={artFooter} onChange={e => { setArtFooter(e.target.value); setArtPreview(''); }} placeholder="Ex.: Universal Catu III - Aruanha" /></label>
         <label className="field-label">Modelo de cores<select value={artTheme} onChange={e => { setArtTheme(e.target.value); setArtPreview(''); }}><option value="oliva">Verde oliva e dourado</option><option value="azul">Azul profundo e dourado</option><option value="vinho">Vinho elegante</option><option value="areia">Areia clássico</option></select></label>
         <div className="art-upload-grid">
