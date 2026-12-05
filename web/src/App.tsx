@@ -11,7 +11,7 @@ import {
 
 const ADMIN_EMAIL = 'ade1000r2010@gmail.com';
 
-type AccessRequest = { id: number; full_name: string; email: string; device: string; message: string; status: 'pending' | 'approved' | 'rejected'; created_at: string };
+type AccessRequest = { id: number; full_name: string; email: string; device: string; message: string; status: 'pending' | 'approved' | 'rejected' | 'suspended'; created_at: string; reviewed_at?: string | null };
 
 type Page = 'home' | 'dashboard' | 'messages' | 'editor' | 'bible' | 'favorites' | 'artstudio' | 'studies' | 'agenda' | 'notes' | 'history' | 'settings' | 'preach' | 'slides' | 'exports';
 type Topic = { id: string; title: string; verse: string; explanation: string; application: string; illustration: string };
@@ -963,7 +963,7 @@ export default function App() {
     setAccessRequests((data || []) as AccessRequest[]);
   }
 
-  async function reviewAccessRequest(id: number, status: 'approved' | 'rejected') {
+  async function reviewAccessRequest(id: number, status: 'approved' | 'rejected' | 'suspended') {
     const { error } = await supabase.from('access_requests').update({ status, reviewed_at: new Date().toISOString(), reviewed_by: ADMIN_EMAIL }).eq('id', id);
     if (error) { setAccessError('Não foi possível atualizar esta solicitação.'); return; }
     setAccessRequests(current => current.map(request => request.id === id ? { ...request, status } : request));
@@ -2700,7 +2700,7 @@ export default function App() {
       </section>
       {authUser?.email?.toLowerCase() === ADMIN_EMAIL && <section className="panel form-panel">
         <div className="section-heading"><div><span className="eyebrow">PAINEL EXCLUSIVO DO ADMINISTRADOR</span><h3>Pedidos de autorização</h3><p className="muted">Administrador: {ADMIN_EMAIL}</p></div><Button variant="secondary" onClick={() => void loadAccessRequests()} disabled={accessLoading}><RefreshCw size={15}/> Atualizar</Button></div>
-        {accessLoading ? <p className="muted">Carregando pedidos...</p> : accessRequests.length === 0 ? <p className="muted">Nenhum pedido recebido ainda.</p> : accessRequests.map(request => <div className="backup-history-item" key={request.id}><div className="backup-history-info"><strong>{request.full_name}</strong><small>{request.email} · {request.device}</small><small>{new Date(request.created_at).toLocaleString('pt-BR')} · {request.status === 'pending' ? 'Aguardando' : request.status === 'approved' ? 'Aprovado' : 'Recusado'}</small>{request.message && <small>{request.message}</small>}</div>{request.status === 'pending' && <div className="settings-actions"><Button onClick={() => void reviewAccessRequest(request.id,'approved')}>Aprovar</Button><Button variant="secondary" onClick={() => void reviewAccessRequest(request.id,'rejected')}>Recusar</Button></div>}</div>)}
+        {accessLoading ? <p className="muted">Carregando pedidos...</p> : accessRequests.length === 0 ? <p className="muted">Nenhum pedido recebido ainda.</p> : accessRequests.map(request => <div className="backup-history-item" key={request.id}><div className="backup-history-info"><strong>{request.full_name}</strong><small>{request.email} · {request.device}</small><small>{new Date(request.created_at).toLocaleString('pt-BR')} · {request.status === 'pending' ? 'Aguardando' : request.status === 'approved' ? 'Aprovado' : request.status === 'suspended' ? 'Suspenso' : 'Recusado'}</small>{request.message && <small>{request.message}</small>}</div>{request.status === 'pending' ? <div className="settings-actions"><Button onClick={() => void reviewAccessRequest(request.id,'approved')}>Aprovar</Button><Button variant="secondary" onClick={() => void reviewAccessRequest(request.id,'rejected')}>Recusar</Button></div> : request.status === 'approved' ? <div className="settings-actions"><Button variant="secondary" onClick={() => void reviewAccessRequest(request.id,'suspended')}>Suspender acesso</Button></div> : request.status === 'suspended' ? <div className="settings-actions"><Button onClick={() => void reviewAccessRequest(request.id,'approved')}>Reativar acesso</Button></div> : null}</div>)}
         {accessError && <p className="cloud-error">{accessError}</p>}
       </section>}
       <section className="panel form-panel cloud-account-panel">
