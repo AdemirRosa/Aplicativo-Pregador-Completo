@@ -39,10 +39,10 @@ const OPEN_BIBLE_VERSIONS = [
   { id: 'jfaal', label: 'João Ferreira de Almeida Atualizada Livre', short: 'JFAAL', testament: 'both', books: 66, chapters: 1189, license: 'CC BY 3.0 Brasil', source: 'https://github.com/BibliaJFAAL/JFAAL', description: 'Texto atualizado a partir da Almeida 1911; a documentação informa uso de IA na atualização.' },
   { id: 'nva', label: 'Bíblia Nova Versão de Acesso Livre', short: 'NVA', testament: 'both', books: 66, chapters: 1189, license: 'CC BY-SA 4.0', source: 'https://api.midvash.com/v1/versions/nva', description: 'Tradução baseada na Unlocked Literal Bible.' },
   { id: 'onbv', label: 'Biblica® Open Nova Bíblia Viva 2007', short: 'ONBV', testament: 'both', books: 66, chapters: 1189, license: 'CC BY-SA 4.0', source: 'https://open.bible/bibles/biblica-open-nova-b%C3%ADblia-viva-2007', description: 'Edição aberta da Biblica, distinta da edição comercial NBV.' },
-  { id: 'tft', label: 'A Bíblia Sagrada, Tradução para Tradutores', short: 'TFT', testament: 'new', books: 27, chapters: 260, license: 'CC BY-SA 4.0', source: 'https://ebible.org/portft/about.html', description: 'Somente Novo Testamento; tradução de Ellis W. Deibler Jr.' }
+  { id: 'tft', label: 'A Bíblia Sagrada, Tradução para Tradutores', short: 'TFT', testament: 'new', books: 27, chapters: 260, license: 'CC BY-SA 4.0', source: 'https://ebible.org/portft/about.html', description: 'Somente Novo Testamento; tradução de Ellis W. Deibler Jr.' },
+  { id: 'ntbbr', label: 'Nova Tradução BibliaTodo', short: 'NTB-BR', testament: 'both', books: 66, chapters: 1189, license: 'Licença gratuita de uso e distribuição', source: 'https://www.bibliatodo.org/pt/ntb-br/', description: 'Bíblia completa em português brasileiro; preservar a redação e incluir a atribuição oficial da BibliaTodo Bible Society.' }
 ] as const;
 const PENDING_BIBLE_VERSIONS = [
-  { id: 'ntbbr', label: 'Nova Tradução BibliaTodo (NTB-BR)', short: 'NTB-BR', books: 66, coverage: 'Bíblia completa', license: 'Autorização gratuita de distribuição digital', source: 'https://www.bibliatodo.org/pt/ntb-br/', status: 'Fonte oficial identificada; importação do arquivo de integração pendente', description: 'A BibliaTodo autoriza o uso digital em aplicativos e leitura offline, preservando o texto e a atribuição.' },
   { id: 'nt-a1819a', label: 'Novo Testamento Almeida 1819 Atualizada', short: 'NT-A1819A', books: 27, coverage: 'Somente Novo Testamento', license: 'CC BY-NC-ND 3.0', source: 'https://sites.google.com/site/ntalmeida1819a/', status: 'Leitura pública; redistribuição e adaptação não autorizadas sem permissão específica', description: 'Edição com somente os 27 livros do Novo Testamento. Está catalogada para transparência, mas não será copiada nem convertida para o leitor enquanto a licença não permitir.' }
 ] as const;
 const BIBLE_VERSION_KEY = 'meu-pulpito-bible-version-v1';
@@ -135,6 +135,9 @@ export default function App() {
   const [jfaalData, setJfaalData] = useState<LocalBibleData | null>(null);
   const [jfaalLoading, setJfaalLoading] = useState(false);
   const [jfaalError, setJfaalError] = useState('');
+  const [ntbbrData, setNtbbrData] = useState<LocalBibleData | null>(null);
+  const [ntbbrLoading, setNtbbrLoading] = useState(false);
+  const [ntbbrError, setNtbbrError] = useState('');
   const [bibleBooks, setBibleBooks] = useState<BibleBook[]>([]);
   const [booksLoaded, setBooksLoaded] = useState(false);
   const [booksLoading, setBooksLoading] = useState(false);
@@ -269,6 +272,33 @@ export default function App() {
   }, [page, readerVersion, compareEnabled, compareVersion, wholeBibleSearchVersion, jfaalData]);
 
   useEffect(() => {
+    const needsNtbbr = page === 'bible' && (
+      readerVersion === 'ntbbr' ||
+      (compareEnabled && compareVersion === 'ntbbr') ||
+      wholeBibleSearchVersion === 'ntbbr'
+    );
+    if (!needsNtbbr || ntbbrData) return;
+    const controller = new AbortController();
+    setNtbbrLoading(true);
+    setNtbbrError('');
+    fetch(import.meta.env.BASE_URL + 'data/ntbbr.json', { signal: controller.signal })
+      .then(async response => {
+        if (!response.ok) throw new Error('Não foi possível carregar o arquivo local da NTB-BR.');
+        const payload = await response.json();
+        if (!Array.isArray(payload.books) || payload.books.length !== 66) {
+          throw new Error('O arquivo NTB-BR não passou pela validação dos 66 livros.');
+        }
+        return payload as LocalBibleData;
+      })
+      .then(payload => setNtbbrData(payload))
+      .catch(error => {
+        if (error.name !== 'AbortError') setNtbbrError(error.message || 'Não foi possível carregar a NTB-BR.');
+      })
+      .finally(() => { if (!controller.signal.aborted) setNtbbrLoading(false); });
+    return () => controller.abort();
+  }, [page, readerVersion, compareEnabled, compareVersion, wholeBibleSearchVersion, ntbbrData]);
+
+  useEffect(() => {
     if (page !== 'bible' || booksLoaded) return;
     const controller = new AbortController();
     setBooksLoading(true);
@@ -303,10 +333,10 @@ export default function App() {
     setChapterError('');
     setChapterData(null);
     setChapterMeta(null);
-    if (readerVersion === 'onbv' || readerVersion === 'jfaal') {
-      const localData = readerVersion === 'onbv' ? onbvData : jfaalData;
-      const localError = readerVersion === 'onbv' ? onbvError : jfaalError;
-      const localShortName = readerVersion === 'onbv' ? 'ONBV' : 'JFAAL';
+    if (readerVersion === 'onbv' || readerVersion === 'jfaal' || readerVersion === 'ntbbr') {
+      const localData = readerVersion === 'onbv' ? onbvData : readerVersion === 'jfaal' ? jfaalData : ntbbrData;
+      const localError = readerVersion === 'onbv' ? onbvError : readerVersion === 'jfaal' ? jfaalError : ntbbrError;
+      const localShortName = readerVersion === 'onbv' ? 'ONBV' : readerVersion === 'jfaal' ? 'JFAAL' : 'NTB-BR';
       setChapterLoading(true);
       if (localError) {
         setChapterError(localError);
@@ -360,7 +390,7 @@ export default function App() {
       })
       .finally(() => { if (!controller.signal.aborted) setChapterLoading(false); });
     return () => controller.abort();
-  }, [page, booksLoaded, readerVersion, selectedBookSlug, selectedChapter, chapterRefresh, onbvData, onbvError, jfaalData, jfaalError, bibleBooks]);
+  }, [page, booksLoaded, readerVersion, selectedBookSlug, selectedChapter, chapterRefresh, onbvData, onbvError, jfaalData, jfaalError, ntbbrData, ntbbrError, bibleBooks]);
 
   useEffect(() => {
     const currentCompareVersion = OPEN_BIBLE_VERSIONS.find(version => version.id === compareVersion);
@@ -394,10 +424,10 @@ export default function App() {
       setCompareData(null);
       return;
     }
-    if (compareVersion === 'onbv' || compareVersion === 'jfaal') {
-      const localData = compareVersion === 'onbv' ? onbvData : jfaalData;
-      const localError = compareVersion === 'onbv' ? onbvError : jfaalError;
-      const localShortName = compareVersion === 'onbv' ? 'ONBV' : 'JFAAL';
+    if (compareVersion === 'onbv' || compareVersion === 'jfaal' || compareVersion === 'ntbbr') {
+      const localData = compareVersion === 'onbv' ? onbvData : compareVersion === 'jfaal' ? jfaalData : ntbbrData;
+      const localError = compareVersion === 'onbv' ? onbvError : compareVersion === 'jfaal' ? jfaalError : ntbbrError;
+      const localShortName = compareVersion === 'onbv' ? 'ONBV' : compareVersion === 'jfaal' ? 'JFAAL' : 'NTB-BR';
       setCompareLoading(true);
       setCompareError('');
       if (localError) {
@@ -457,7 +487,7 @@ export default function App() {
       })
       .finally(() => { if (!controller.signal.aborted) setCompareLoading(false); });
     return () => controller.abort();
-  }, [page, compareEnabled, booksLoaded, compareVersion, readerVersion, selectedBookSlug, selectedChapter, onbvData, onbvError, jfaalData, jfaalError, bibleBooks]);
+  }, [page, compareEnabled, booksLoaded, compareVersion, readerVersion, selectedBookSlug, selectedChapter, onbvData, onbvError, jfaalData, jfaalError, ntbbrData, ntbbrError, bibleBooks]);
 
   useEffect(() => {
     if (!timerRunning) return;
@@ -656,9 +686,9 @@ export default function App() {
     setWholeBibleVisibleCount(40);
 
     try {
-      if (wholeBibleSearchVersion === 'onbv' || wholeBibleSearchVersion === 'jfaal') {
-        const localData = wholeBibleSearchVersion === 'onbv' ? onbvData : jfaalData;
-        const localError = wholeBibleSearchVersion === 'onbv' ? onbvError : jfaalError;
+      if (wholeBibleSearchVersion === 'onbv' || wholeBibleSearchVersion === 'jfaal' || wholeBibleSearchVersion === 'ntbbr') {
+        const localData = wholeBibleSearchVersion === 'onbv' ? onbvData : wholeBibleSearchVersion === 'jfaal' ? jfaalData : ntbbrData;
+        const localError = wholeBibleSearchVersion === 'onbv' ? onbvError : wholeBibleSearchVersion === 'jfaal' ? jfaalError : ntbbrError;
         if (localError) throw new Error(localError);
         if (!localData) throw new Error('A edição ' + versionInfo.short + ' ainda está sendo carregada. Aguarde e tente novamente.');
 
@@ -1072,7 +1102,7 @@ export default function App() {
     const actualVersionInfo = OPEN_BIBLE_VERSIONS.find(item => item.id === actualVersion);
     const actualVersionName = actualVersionInfo?.label || actualVersion;
     const searchVersionInfo = OPEN_BIBLE_VERSIONS.find(item => item.id === wholeBibleSearchVersion) || OPEN_BIBLE_VERSIONS[0];
-    const localSearchLoading = (wholeBibleSearchVersion === 'onbv' && onbvLoading) || (wholeBibleSearchVersion === 'jfaal' && jfaalLoading);
+    const localSearchLoading = (wholeBibleSearchVersion === 'onbv' && onbvLoading) || (wholeBibleSearchVersion === 'jfaal' && jfaalLoading) || (wholeBibleSearchVersion === 'ntbbr' && ntbbrLoading);
     const visibleVerses = chapterVerseItems;
     const compareVerses = compareData?.verses ?? [];
     const chapterStart = chapterData?.verse ?? 1;
@@ -1180,7 +1210,7 @@ export default function App() {
           </label>
         </div>
         <p className="muted">A pesquisa percorre {searchVersionInfo.books} livros de {searchVersionInfo.short}, confirma palavras inteiras e não diferencia maiúsculas, minúsculas ou acentos. Em expressões com mais de uma palavra, todos os termos precisam aparecer no mesmo versículo.</p>
-        <div className="settings-actions"><Button onClick={() => void searchWholeBible()} disabled={wholeBibleSearchLoading || localSearchLoading || (!booksLoaded && wholeBibleSearchVersion !== 'onbv' && wholeBibleSearchVersion !== 'jfaal') || wholeBibleSearchQuery.trim().length < 2}><Search size={16} /> {localSearchLoading ? 'Carregando ' + searchVersionInfo.short + '...' : wholeBibleSearchLoading ? 'Pesquisando...' : 'Pesquisar em toda a Bíblia'}</Button><Button variant="ghost" onClick={() => { setWholeBibleSearchQuery(''); setWholeBibleSearchResults([]); setWholeBibleSearchTotal(0); setWholeBibleSearchCopyright(''); setWholeBibleSearchDone(false); setWholeBibleSearchError(''); }}>Limpar</Button></div>
+        <div className="settings-actions"><Button onClick={() => void searchWholeBible()} disabled={wholeBibleSearchLoading || localSearchLoading || (!booksLoaded && wholeBibleSearchVersion !== 'onbv' && wholeBibleSearchVersion !== 'jfaal' && wholeBibleSearchVersion !== 'ntbbr') || wholeBibleSearchQuery.trim().length < 2}><Search size={16} /> {localSearchLoading ? 'Carregando ' + searchVersionInfo.short + '...' : wholeBibleSearchLoading ? 'Pesquisando...' : 'Pesquisar em toda a Bíblia'}</Button><Button variant="ghost" onClick={() => { setWholeBibleSearchQuery(''); setWholeBibleSearchResults([]); setWholeBibleSearchTotal(0); setWholeBibleSearchCopyright(''); setWholeBibleSearchDone(false); setWholeBibleSearchError(''); }}>Limpar</Button></div>
         {wholeBibleSearchLoading && <div className="reader-loading"><span className="loading-spinner" /> Pesquisando nos {searchVersionInfo.books} livros de {searchVersionInfo.short}...</div>}
         {wholeBibleSearchError && <div className="reader-error-panel"><strong>Não foi possível concluir a pesquisa.</strong><p>{wholeBibleSearchError}</p><Button variant="secondary" onClick={() => void searchWholeBible()}>Tentar novamente</Button></div>}
         {wholeBibleSearchDone && <div className="whole-search-results">
