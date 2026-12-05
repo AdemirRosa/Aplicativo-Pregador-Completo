@@ -1227,6 +1227,34 @@ export default function App() {
     setStudyPromptPreview('');
   }
 
+  function exportStudyPdf(item: StudyRecord) {
+    const escapeHtml = (value: string) => value.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char] || char));
+    const sections: Array<[string, string]> = [
+      ['Objetivo', item.objective], ['Contexto da passagem', item.context],
+      ['Observações do texto', item.observations], ['Interpretação / explicação', item.interpretation],
+      ['Aplicação prática', item.application], ['Conclusão', item.conclusion],
+      ['Material complementar', item.aiResponse]
+    ];
+    const content = sections.filter(([, value]) => value.trim()).map(([title, value]) =>
+      '<section><h2>' + escapeHtml(title) + '</h2><p>' + escapeHtml(value).replace(/\\n/g, '<br>') + '</p></section>'
+    ).join('');
+    const popup = window.open('', '_blank');
+    if (!popup) { window.alert('Permita pop-ups para exportar o estudo em PDF.'); return; }
+    popup.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${escapeHtml(item.title)} — Meu Púlpito</title><style>
+      @page{size:A4;margin:22mm 18mm}body{font:14px/1.65 Georgia,serif;color:#263244;margin:0}
+      .cover{min-height:235mm;display:flex;flex-direction:column;justify-content:center;text-align:center;page-break-after:always}
+      .brand{font:700 12px Arial,sans-serif;letter-spacing:3px;color:#9b7947;text-transform:uppercase}
+      h1{font: bold 30px Arial,sans-serif;line-height:1.2;margin:24px 0 12px;color:#17263d}
+      .meta{font:14px Arial,sans-serif;color:#64748b}.cover .ref{font:18px Arial,sans-serif;margin-top:20px}
+      h2{font: bold 17px Arial,sans-serif;color:#8b6b3d;border-bottom:1px solid #d8d0c2;padding-bottom:6px;margin:26px 0 10px}
+      p{white-space:pre-wrap;margin:0 0 14px}.study-info{background:#f5f1e9;padding:14px 18px;border-radius:8px;margin:24px 0}
+      .study-info p{margin:4px 0;font:13px Arial,sans-serif}.content{page-break-before:always}
+      .footer{margin-top:36px;padding-top:10px;border-top:1px solid #ddd;color:#888;font:10px Arial,sans-serif}
+      @media print{.no-print{display:none}}
+    </style></head><body><header class="cover"><div class="brand">Meu Púlpito</div><h1>${escapeHtml(item.title || 'Estudo bíblico')}</h1><div class="ref">${escapeHtml(item.reference || 'Referência não informada')}</div><p class="meta">${escapeHtml(item.theme || 'Estudo bíblico')} · Método ${escapeHtml(item.method)} · Público: ${escapeHtml(item.audience)}</p><div class="study-info"><p><b>Objetivo:</b> ${escapeHtml(item.objective || 'Não informado')}</p><p><b>Atualizado em:</b> ${escapeHtml(formatDate(item.updatedAt.slice(0,10)))}</p></div></header><main class="content">${content || '<p>Este estudo ainda não possui conteúdo registrado.</p>'}<div class="footer">Documento pessoal gerado pelo Meu Púlpito.</div></main><button class="no-print" onclick="window.print()">Imprimir / Salvar como PDF</button></body></html>`);
+    popup.document.close();
+  }
+
   function saveStudy() {
     const item = buildCurrentStudy();
     const hasStudyContent = [studyTitle, studyTheme, studyReference, studyObjective, studyContext, studyObservations, studyInterpretation, studyApplication, studyConclusion, studyAiResponse].some(value => value.trim());
@@ -1867,7 +1895,7 @@ export default function App() {
             {item.reference && <p className="study-reference"><BookOpen size={14} /> {item.reference}</p>}
             <p className="study-preview">{item.objective || item.interpretation || item.context || 'Estudo pessoal salvo.'}</p>
             <div className="study-library-meta"><span>{item.method}</span><span>{formatDate(item.updatedAt.slice(0,10))}</span></div>
-            <div className="study-library-actions"><Button variant="secondary" onClick={() => openStudy(item)}>Editar</Button><Button onClick={() => createSermonFromStudy(item)}><FileText size={14} /> Criar esboço</Button></div>
+            <div className="study-library-actions"><Button variant="secondary" onClick={() => openStudy(item)}>Editar</Button><Button variant="secondary" onClick={() => exportStudyPdf(item)}><FileText size={14} /> Exportar PDF</Button><Button onClick={() => createSermonFromStudy(item)}><FileText size={14} /> Criar esboço</Button></div>
           </article>)}</div>}
       </section>
     </div>;
