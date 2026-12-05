@@ -362,11 +362,16 @@ export default function App() {
   }, [page, booksLoaded, readerVersion, selectedBookSlug, selectedChapter, chapterRefresh, onbvData, onbvError, jfaalData, jfaalError, bibleBooks]);
 
   useEffect(() => {
-    if (compareVersion === readerVersion) {
-      const alternative = OPEN_BIBLE_VERSIONS.find(version => version.id !== readerVersion);
+    const currentCompareVersion = OPEN_BIBLE_VERSIONS.find(version => version.id === compareVersion);
+    const compareIsUnavailableForBook = selectedBook?.testament === 'old' && currentCompareVersion?.testament === 'new';
+    if (compareVersion === readerVersion || compareIsUnavailableForBook) {
+      const alternative = OPEN_BIBLE_VERSIONS.find(version =>
+        version.id !== readerVersion &&
+        (selectedBook?.testament !== 'old' || version.testament !== 'new')
+      );
       if (alternative) setCompareVersion(alternative.id);
     }
-  }, [readerVersion, compareVersion]);
+  }, [readerVersion, compareVersion, selectedBook?.testament]);
 
   useEffect(() => {
     if (page !== 'bible' || !compareEnabled || !booksLoaded || !selectedBookSlug) {
