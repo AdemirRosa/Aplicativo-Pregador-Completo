@@ -474,7 +474,20 @@ export default function App() {
     return !q || [item.title, item.theme, item.reference, item.method].some(value => value.toLocaleLowerCase('pt-BR').includes(q));
   }).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)), [savedStudies, studySearch]);
   const selectedBibleInfo = BIBLE_VERSIONS.find(version => version.id === selectedBibleVersion) ?? BIBLE_VERSIONS[0];
-  const selectedBook = bibleBooks.find(book => book.slug.en === selectedBookSlug || book.slug['pt-br'] === selectedBookSlug) ?? null;
+  const readerVersionInfo = OPEN_BIBLE_VERSIONS.find(version => version.id === readerVersion) ?? OPEN_BIBLE_VERSIONS[0];
+  const visibleBibleBooks = useMemo(() => readerVersionInfo.testament === 'new' ? bibleBooks.filter(book => book.testament === 'new') : bibleBooks, [bibleBooks, readerVersion]);
+  const selectedBook = visibleBibleBooks.find(book => book.slug.en === selectedBookSlug || book.slug['pt-br'] === selectedBookSlug) ?? null;
+  useEffect(() => {
+    if (page !== 'bible' || !booksLoaded || visibleBibleBooks.length === 0) return;
+    const selectedIsAvailable = visibleBibleBooks.some(book => book.slug.en === selectedBookSlug || book.slug['pt-br'] === selectedBookSlug);
+    if (!selectedIsAvailable) {
+      const firstAvailableBook = visibleBibleBooks[0];
+      setSelectedBookSlug(firstAvailableBook.slug.en || firstAvailableBook.slug['pt-br']);
+      setSelectedChapter(1);
+      setFocusVerseStart(null);
+      setFocusVerseEnd(null);
+    }
+  }, [page, booksLoaded, visibleBibleBooks, selectedBookSlug]);
   const chapterVerseItems = useMemo(() => {
     const all = chapterData?.verses ?? [];
     const firstVerse = chapterData?.verse ?? 1;
@@ -553,6 +566,7 @@ export default function App() {
       const parsed = payload.data;
       const matchingBook = bibleBooks.find(book => book.slug.en === parsed.book_slug || book.slug['pt-br'] === parsed.book_slug);
       if (!matchingBook) throw new Error('Não encontrei esse livro na lista bíblica.');
+      if (readerVersionInfo.testament === 'new' && matchingBook.testament === 'old') throw new Error('A tradução ' + readerVersionInfo.short + ' contém somente o Novo Testamento. Escolha um livro do Novo Testamento.');
       setSelectedBookSlug(matchingBook.slug.en || matchingBook.slug['pt-br']);
       setSelectedChapter(parsed.chapter);
       setFocusVerseStart(parsed.verse_start ?? null);
@@ -572,8 +586,8 @@ export default function App() {
       setFocusVerseEnd(null);
       return;
     }
-    const index = bibleBooks.findIndex(book => book.slug.en === selectedBook.slug.en);
-    const nextBook = bibleBooks[index + delta];
+    const index = visibleBibleBooks.findIndex(book => book.slug.en === selectedBook.slug.en);
+    const nextBook = visibleBibleBooks[index + delta];
     if (!nextBook) return;
     setSelectedBookSlug(nextBook.slug.en || nextBook.slug['pt-br']);
     setSelectedChapter(delta > 0 ? 1 : nextBook.chapters);
