@@ -216,6 +216,7 @@ export default function App() {
   const [artTitle, setArtTitle] = useState('Uma palavra para o seu coração');
   const [artSubtitle, setArtSubtitle] = useState('');
   const [artReference, setArtReference] = useState('');
+  const [artReferenceStatus, setArtReferenceStatus] = useState('');
   const [artVerseText, setArtVerseText] = useState('');
   const [artFooter, setArtFooter] = useState('');
   const [artTheme, setArtTheme] = useState('oliva');
@@ -431,6 +432,38 @@ export default function App() {
     }, 1200);
     return () => window.clearTimeout(timer);
   }, [authUser?.id, syncReady, messages, events, notes, verses, favoriteVerses, favoriteFolders, savedStudies]);
+
+  useEffect(() => {
+    const raw = artReference.trim().replace(/\\s+/g, ' ');
+    if (!raw) { setArtReferenceStatus(''); return; }
+    const plain = raw.match(/^(.+?)\\s+(\\d+)\\s+(\\d+)(?:\\s+(\\d+))?$/);
+    const query = plain ? plain[1] + ' ' + plain[2] + ':' + plain[3] + (plain[4] ? '-' + plain[4] : '') : raw;
+    const timer = window.setTimeout(async () => {
+      setArtReferenceStatus('Buscando passagem bíblica...');
+      try {
+        const parsedResponse = await fetch(BIBLE_API + '/parse?q=' + encodeURIComponent(query) + '&version=' + encodeURIComponent(readerVersion) + '&locale=pt-br');
+        const parsedPayload = await parsedResponse.json();
+        if (!parsedResponse.ok) throw new Error(parsedPayload?.error?.message || 'Referência não encontrada.');
+        const parsed = parsedPayload.data;
+        const passageResponse = await fetch(BIBLE_API + '/' + encodeURIComponent(readerVersion) + '/' + encodeURIComponent(parsed.book_slug) + '/' + parsed.chapter + '?locale=pt-br');
+        const passagePayload = await passageResponse.json();
+        if (!passageResponse.ok) throw new Error(passagePayload?.error?.message || 'Não foi possível carregar o texto bíblico.');
+        const verses = passagePayload.data?.verses || [];
+        const start = parsed.verse_start ?? 1;
+        const end = parsed.verse_end ?? parsed.verse_start ?? verses.length;
+        const selected = verses.filter((verse: any) => verse.verse >= start && verse.verse <= end);
+        const text = selected.map((verse: any) => typeof verse === 'string' ? verse : verse.text).filter(Boolean).join(' ');
+        if (!text) throw new Error('Não encontrei o texto dos versículos solicitados.');
+        setArtVerseText(text);
+        setArtReference(parsed.reference || query);
+        setArtPreview('');
+        setArtReferenceStatus('Texto bíblico preenchido automaticamente.');
+      } catch (error) {
+        setArtReferenceStatus(error instanceof Error ? error.message : 'Não foi possível localizar essa referência.');
+      }
+    }, 650);
+    return () => window.clearTimeout(timer);
+  }, [artReference, readerVersion]);
 
   useEffect(() => {
     const needsOnbv = page === 'bible' && (
@@ -2257,7 +2290,7 @@ export default function App() {
         <label className="field-label">Título principal<input value={artTitle} onChange={e => { setArtTitle(e.target.value); setArtPreview(''); }} placeholder="Ex.: Deus renova suas forças" /></label>
         <label className="field-label">Texto complementar<textarea rows={2} value={artSubtitle} onChange={e => { setArtSubtitle(e.target.value); setArtPreview(''); }} placeholder="Convite, tema da pregação ou mensagem curta..." /></label>
         <label className="field-label">Versículo ou texto bíblico<textarea rows={5} value={artVerseText} onChange={e => { setArtVerseText(e.target.value); setArtPreview(''); }} placeholder="Digite o texto bíblico que deseja destacar..." /></label>
-        <label className="field-label">Referência bíblica<input value={artReference} onChange={e => { setArtReference(e.target.value); setArtPreview(''); }} placeholder="Ex.: Isaías 40:31" /></label>
+        <label className="field-label">Referência bíblica<input value={artReference} onChange={e => { setArtReference(e.target.value); setArtPreview(''); }} placeholder="Ex.: João 3 16 ou Mateus 6 5 15" /><small>Digite com ou sem pontuação. O texto bíblico será buscado automaticamente; também aceita capítulo inteiro, como Salmos 23.</small>{artReferenceStatus && <small className="muted">{artReferenceStatus}</small>}</label>
         <label className="field-label">Nome da igreja / rodapé<input value={artFooter} onChange={e => { setArtFooter(e.target.value); setArtPreview(''); }} placeholder="Ex.: Universal Catu III - Aruanha" /></label>
         <label className="field-label">Modelo de cores<select value={artTheme} onChange={e => { setArtTheme(e.target.value); setArtPreview(''); }}><option value="oliva">Verde oliva e dourado</option><option value="azul">Azul profundo e dourado</option><option value="vinho">Vinho elegante</option><option value="areia">Areia clássico</option></select></label>
         <div className="art-upload-grid">
