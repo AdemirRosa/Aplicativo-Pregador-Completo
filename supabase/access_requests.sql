@@ -44,5 +44,12 @@ create policy "Owner can review access requests"
     and status in ('approved','rejected')
   );
 
+
+drop policy if exists "Users can read their own access request" on public.access_requests;
+create policy "Users can read their own access request"
+  on public.access_requests for select
+  to authenticated
+  using (lower(email) = lower(coalesce(auth.jwt() ->> 'email','')));
+
 grant insert on public.access_requests to anon, authenticated;
 grant select, update on public.access_requests to authenticated;
