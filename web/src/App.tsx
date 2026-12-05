@@ -380,34 +380,45 @@ export default function App() {
       setCompareData(null);
       return;
     }
-    if (compareVersion === 'onbv') {
+    const compareVersionInfo = OPEN_BIBLE_VERSIONS.find(version => version.id === compareVersion);
+    const currentBookForCompare = bibleBooks.find(book => book.slug.en === selectedBookSlug || book.slug['pt-br'] === selectedBookSlug) ?? null;
+    if (compareVersionInfo?.testament === 'new' && currentBookForCompare?.testament === 'old') {
+      setCompareError('Esta tradução contém somente o Novo Testamento. Escolha um livro do Novo Testamento para comparar.');
+      setCompareData(null);
+      return;
+    }
+    if (compareVersion === 'onbv' || compareVersion === 'jfaal') {
+      const localData = compareVersion === 'onbv' ? onbvData : jfaalData;
+      const localError = compareVersion === 'onbv' ? onbvError : jfaalError;
+      const localShortName = compareVersion === 'onbv' ? 'ONBV' : 'JFAAL';
       setCompareLoading(true);
       setCompareError('');
-      if (onbvError) {
-        setCompareError(onbvError);
+      if (localError) {
+        setCompareError(localError);
         setCompareLoading(false);
         setCompareData(null);
         return;
       }
-      if (!onbvData) return;
-      const currentBook = bibleBooks.find(book => book.slug.en === selectedBookSlug || book.slug['pt-br'] === selectedBookSlug) ?? null;
+      if (!localData) return;
+      const currentBook = currentBookForCompare;
       const selectedName = currentBook?.name['pt-br'] || currentBook?.name.en || '';
       const selectedAbbrev = currentBook?.abbrev.pt || currentBook?.abbrev.en || '';
       const normalizeBook = (value: string) => normalizeBibleSearchText(value).replace(/[^a-z0-9]/g, '');
-      const localBook = onbvData.books.find(book =>
+      const localBook = localData.books.find(book =>
+        book.slug === selectedBookSlug ||
         normalizeBook(book.name) === normalizeBook(selectedName) ||
         normalizeBook(book.short) === normalizeBook(selectedAbbrev) ||
         normalizeBook(book.code) === normalizeBook(selectedAbbrev)
       );
       const verses = localBook?.chapters[selectedChapter - 1];
       if (!localBook || !verses) {
-        setCompareError('Não encontrei esse livro ou capítulo na ONBV.');
+        setCompareError('Não encontrei esse livro ou capítulo na ' + localShortName + '.');
         setCompareLoading(false);
         setCompareData(null);
         return;
       }
       setCompareData({
-        version: 'onbv',
+        version: compareVersion,
         book: localBook.code,
         bookName: localBook.name,
         chapter: selectedChapter,
@@ -416,7 +427,7 @@ export default function App() {
         text: verses.join(' '),
         verses
       });
-      setCompareMeta({ reference: localBook.name + ' ' + selectedChapter, copyright: ONBV_COPYRIGHT, shortName: 'ONBV' });
+      setCompareMeta({ reference: localBook.name + ' ' + selectedChapter, copyright: localData.copyright, shortName: localShortName });
       setCompareLoading(false);
       return;
     }
@@ -439,7 +450,7 @@ export default function App() {
       })
       .finally(() => { if (!controller.signal.aborted) setCompareLoading(false); });
     return () => controller.abort();
-  }, [page, compareEnabled, booksLoaded, compareVersion, readerVersion, selectedBookSlug, selectedChapter, onbvData, onbvError, bibleBooks]);
+  }, [page, compareEnabled, booksLoaded, compareVersion, readerVersion, selectedBookSlug, selectedChapter, onbvData, onbvError, jfaalData, jfaalError, bibleBooks]);
 
   useEffect(() => {
     if (!timerRunning) return;
