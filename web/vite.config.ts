@@ -26,7 +26,21 @@ export default defineConfig({
       },
       workbox: {
         navigateFallback: 'index.html',
-        globPatterns: ['**/*.{js,css,html,svg,ico,png,webmanifest}']
+        globPatterns: ['**/*.{js,css,html,svg,ico,png,webmanifest}'],
+        runtimeCaching: [
+          {
+            urlPattern: /^https:\/\/api\.midvash\.com\/v1\//,
+            handler: 'StaleWhileRevalidate',
+            options: {
+              cacheName: 'meu-pulpito-bible-content',
+              expiration: {
+                maxEntries: 250,
+                maxAgeSeconds: 60 * 60 * 24 * 365
+              },
+              cacheableResponse: { statuses: [200] }
+            }
+          }
+        ]
       }
     })
   ]
