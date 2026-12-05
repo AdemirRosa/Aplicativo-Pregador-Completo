@@ -157,6 +157,7 @@ export default function App() {
   const [historyPlace, setHistoryPlace] = useState('');
   const [historyNotes, setHistoryNotes] = useState('');
   const [historySearch, setHistorySearch] = useState('');
+  const [dashboardYear, setDashboardYear] = useState(String(new Date().getFullYear()));
   const [notes, setNotes] = useState<Note[]>(() => loadData(KEYS.notes, []));
   const [verses, setVerses] = useState<SavedVerse[]>(() => loadData(KEYS.verses, []));
   const [notebookCategoryFilter, setNotebookCategoryFilter] = useState('Todas');
@@ -1345,14 +1346,25 @@ export default function App() {
   const timerTone = timerPercent <= 0.2 ? 'timer-danger' : timerPercent <= 0.5 ? 'timer-warning' : 'timer-normal';
   const timerLabel = String(Math.floor(secondsLeft / 60)).padStart(2, '0') + ':' + String(secondsLeft % 60).padStart(2, '0');
 
+  function exportAnnualPreachingReport(year: string) {
+    const records = preachingHistory.filter(item => item.date.startsWith(year)).sort((a,b) => a.date.localeCompare(b.date));
+    const places = [...new Set(records.map(item => item.place.trim()).filter(Boolean))];
+    const esc = (value: string) => value.replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char] || char));
+    const rows = records.map(item => `<tr><td>${esc(formatDate(item.date))}</td><td>${esc(item.title)}</td><td>${esc(item.reference || '—')}</td><td>${esc(item.place || '—')}</td><td>${esc(item.notes || '—')}</td></tr>`).join('');
+    const popup = window.open('', '_blank');
+    if (!popup) { window.alert('Permita pop-ups para gerar o relatório.'); return; }
+    popup.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Relatório anual — Meu Púlpito — ${esc(year)}</title><style>body{font:14px Arial,sans-serif;color:#17263d;margin:32px}h1{margin-bottom:4px}p{color:#64748b}.summary{display:flex;gap:24px;margin:24px 0}.summary div{padding:14px;border:1px solid #ddd;border-radius:8px;flex:1}table{border-collapse:collapse;width:100%;font-size:12px}th,td{border:1px solid #ddd;padding:9px;text-align:left;vertical-align:top}th{background:#f2eee6}@media print{button{display:none}body{margin:12mm}}</style></head><body><h1>Meu Púlpito — Relatório anual</h1><p>Ano: ${esc(year)} · Gerado em ${esc(new Date().toLocaleDateString('pt-BR'))}</p><div class="summary"><div><b>${records.length}</b><br>Ministrações</div><div><b>${places.length}</b><br>Locais visitados</div></div><h2>Ministrações registradas</h2><table><thead><tr><th>Data</th><th>Mensagem</th><th>Referência</th><th>Igreja/local</th><th>Observações</th></tr></thead><tbody>${rows || '<tr><td colspan="5">Nenhuma ministração registrada neste ano.</td></tr>'}</tbody></table><p>Para salvar em PDF, use Imprimir e escolha “Salvar como PDF”.</p><button onclick="window.print()">Imprimir / Salvar em PDF</button></body></html>`);
+    popup.document.close();
+  }
+
   function renderDashboard() {
     const now = new Date();
-    const currentYear = String(now.getFullYear());
+    const currentYear = dashboardYear;
     const yearRecords = preachingHistory.filter(item => item.date.startsWith(currentYear));
     const places = [...new Set(preachingHistory.map(item => item.place.trim()).filter(Boolean))];
     const themes = messages.reduce<Record<string, number>>((acc, item) => { const theme=(item.category || 'Sem categoria').trim(); acc[theme]=(acc[theme] || 0)+1; return acc; }, {});
     const topThemes = Object.entries(themes).sort((a,b)=>b[1]-a[1]).slice(0,5);
-    const monthly = Array.from({length:12},(_,i)=>({month:new Date(now.getFullYear(),i,1).toLocaleDateString('pt-BR',{month:'short'}),count:yearRecords.filter(item=>Number(item.date.slice(5,7))===i+1).length}));
+    const monthly = Array.from({length:12},(_,i)=>({month:new Date(Number(currentYear),i,1).toLocaleDateString('pt-BR',{month:'short'}),count:yearRecords.filter(item=>Number(item.date.slice(5,7))===i+1).length}));
     const maxMonthly = Math.max(1,...monthly.map(item=>item.count));
     const nextEvents = upcomingEvents.filter(item => item.date >= today()).slice(0,5);
     return <div className="page-stack">
@@ -1364,7 +1376,7 @@ export default function App() {
         <div className="stat-card"><span>Mensagens preparadas</span><strong>{messages.length}</strong><FileText size={20}/></div>
       </section>
       <section className="panel">
-        <div className="section-heading"><div><span className="eyebrow">ATIVIDADE ANUAL</span><h3>Ministrações por mês — {currentYear}</h3></div></div>
+        <div className="section-heading"><div><span className="eyebrow">ATIVIDADE ANUAL</span><h3>Ministrações por mês — {currentYear}</h3></div><div className="section-actions"><select aria-label="Selecionar ano do relatório" value={dashboardYear} onChange={e=>setDashboardYear(e.target.value)}>{[...new Set([String(new Date().getFullYear()),...preachingHistory.map(item=>item.date.slice(0,4))])].sort((a,b)=>b.localeCompare(a)).map(year=><option key={year} value={year}>{year}</option>)}</select><Button variant="secondary" onClick={()=>exportAnnualPreachingReport(currentYear)}><Download size={15}/> Exportar relatório PDF</Button></div></div>
         <div style={{display:'grid',gridTemplateColumns:'repeat(12,minmax(0,1fr))',gap:8,alignItems:'end',minHeight:150}}>
           {monthly.map(item=><div key={item.month} style={{display:'flex',flexDirection:'column',alignItems:'center',gap:6,minWidth:0}}><strong style={{fontSize:12}}>{item.count || ''}</strong><div title={item.count+' ministração(ões)'} style={{width:'100%',height:Math.max(5,item.count/maxMonthly*95),background:'var(--accent, #b38a4c)',borderRadius:5,opacity:item.count?1:.18}}/><small style={{fontSize:10,textTransform:'capitalize'}}>{item.month}</small></div>)}
         </div>
