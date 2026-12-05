@@ -1621,10 +1621,16 @@ export default function App() {
         const end = parsed.verse_end ?? parsed.verse_start ?? allVerses.length;
         const text = allVerses.slice(start - 1, end).filter(Boolean).join(' ');
         if (!text) throw new Error('Não encontrei o texto para essa referência.');
-        const canonical = (parsed.book_name || parsed.book || plain?.[1] || '').toString();
+        const canonicalRaw = (parsed.book_name || parsed.book || plain?.[1] || '').toString().trim();
+        const canonicalBook = canonicalRaw ? canonicalRaw.charAt(0).toLocaleUpperCase('pt-BR') + canonicalRaw.slice(1) : '';
+        const formattedReference = canonicalBook ? canonicalBook + ' ' + parsed.chapter + ':' + start + (end > start ? '-' + end : '') : query;
         setDraftVerseText(text);
-        setDraftVerseLoadedReference(canonical ? canonical.charAt(0).toLocaleUpperCase('pt-BR') + canonical.slice(1) + ' ' + parsed.chapter + ':' + start + (end > start ? '-' + end : '') : query);
+        setDraftVerseLoadedReference(formattedReference);
         setDraftVerseStatus('Versículo carregado automaticamente.');
+        // Padroniza o próprio campo: "joao 3 16" passa a "João 3:16".
+        if (formattedReference && formattedReference !== draft.reference.trim()) {
+          setDraft(current => current && current.id === draft.id ? { ...current, reference: formattedReference } : current);
+        }
       } catch (error) {
         if (error instanceof Error && error.name === 'AbortError') return;
         setDraftVerseText(''); setDraftVerseLoadedReference('');
