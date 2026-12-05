@@ -21,8 +21,8 @@ type BiblePassageData = { version: string; book: string; bookName: string; chapt
 type BiblePassageMeta = { reference?: string; copyright?: string; shortName?: string; versionNotice?: { requested: string; served: string; message: string } };
 type BibleFavorite = { id: string; reference: string; text: string; version: string; versionName: string; copyright: string };
 type BibleTextSearchResult = { book: { name: string; abbrev: { pt: string; en: string }; testament: string }; chapter: number; number: number; text: string };
-type OnbvBook = { code: string; slug: string; name: string; nameEn: string; short: string; testament: 'old' | 'new'; chapters: string[][] };
-type OnbvBibleData = { version: string; title: string; copyright: string; license: string; licenseUrl: string; sourceUrl: string; sourceArchiveSha256: string; books: OnbvBook[] };
+type LocalBibleBook = { code: string; slug: string; name: string; nameEn: string; short: string; testament: 'old' | 'new'; chapters: string[][] };
+type LocalBibleData = { version: string; title: string; copyright: string; license: string; licenseUrl: string; sourceUrl: string; sourceArchiveSha256?: string; sourceCommit?: string; sourceSha256?: string; note?: string; books: LocalBibleBook[] };
 type StudyRecord = {
   id: string; title: string; theme: string; reference: string; method: string; audience: string;
   objective: string; context: string; observations: string; interpretation: string;
@@ -30,15 +30,20 @@ type StudyRecord = {
 };
 
 const KEYS = { messages: 'meu-pulpito-messages-v1', events: 'meu-pulpito-events-v1', notes: 'meu-pulpito-notes-v1', verses: 'meu-pulpito-verses-v1', favorites: 'meu-pulpito-bible-favorites-v1', studies: 'meu-pulpito-studies-v1' };
-const BIBLE_SEARCH_API = 'https://abibliadigital.api.br/api';
-const BIBLE_SEARCH_VERSION = 'blivre';
 const BIBLE_API = 'https://api.midvash.com/v1';
 const ONBV_COPYRIGHT = 'Biblica® Open Nova Bíblia Viva™. Copyright © 2007, 2010 by Biblica, Inc. “Biblica” é uma marca registrada na Oficina de Patentes e Marcas dos Estados Unidos por Biblica, Inc. Usado com permissão. A obra original está disponível gratuitamente em www.biblica.com e open.bible. Licença Creative Commons Atribuição-CompartilhaIgual 4.0 Internacional (CC BY-SA 4.0). Apresentação digital derivada: conversão do formato USFM para leitura por versículos; marcações editoriais, instruções de diagramação e notas de rodapé não são exibidas. O texto dos versículos é reproduzido sem alteração de palavras. Esta apresentação é disponibilizada sob a mesma licença CC BY-SA 4.0.';
 const OPEN_BIBLE_VERSIONS = [
-  { id: 'almeida-livre', label: 'Bíblia Livre (Almeida 1819)', short: 'BL', license: 'CC BY 4.0' },
-  { id: 'onbv', label: 'Biblica® Open Nova Bíblia Viva 2007', short: 'ONBV', license: 'CC BY-SA 4.0', source: 'https://open.bible/bibles/biblica-open-nova-b%C3%ADblia-viva-2007' },
-  { id: 'nva', label: 'Bíblia Nova Versão de Acesso Livre', short: 'NVA', license: 'CC BY-SA 4.0' },
-  { id: 'bpm', label: 'Bíblia Portuguesa Mundial', short: 'BPM', license: 'Domínio público' }
+  { id: 'alm1911', label: 'Almeida 1911', short: 'ALM1911', testament: 'both', books: 66, chapters: 1189, license: 'Domínio público', source: 'https://api.midvash.com/v1/versions/alm1911', description: 'Edição histórica de João Ferreira de Almeida, com grafia da época.' },
+  { id: 'almeida-livre', label: 'Bíblia Livre (Almeida 1819)', short: 'BL', testament: 'both', books: 66, chapters: 1189, license: 'CC BY 4.0 Brasil', source: 'https://api.midvash.com/v1/versions/almeida-livre', description: 'Atualizada a partir da tradução de 1819; exige atribuição.' },
+  { id: 'blpt', label: 'Bíblia Livre Para Todos', short: 'BLPT', testament: 'new', books: 27, chapters: 260, license: 'CC BY-SA 4.0', source: 'https://ebible.org/porblt/copyright.htm', description: 'Somente Novo Testamento; tradução do Free Bible Version com consulta ao hebraico e grego.' },
+  { id: 'bpm', label: 'Bíblia Portuguesa Mundial', short: 'BPM', testament: 'both', books: 66, chapters: 1189, license: 'Domínio público', source: 'https://api.midvash.com/v1/versions/bpm', description: 'Tradução em português disponibilizada pelo eBible.org.' },
+  { id: 'jfaal', label: 'João Ferreira de Almeida Atualizada Livre', short: 'JFAAL', testament: 'both', books: 66, chapters: 1189, license: 'CC BY 3.0 Brasil', source: 'https://github.com/BibliaJFAAL/JFAAL', description: 'Texto atualizado a partir da Almeida 1911; a documentação informa uso de IA na atualização.' },
+  { id: 'nva', label: 'Bíblia Nova Versão de Acesso Livre', short: 'NVA', testament: 'both', books: 66, chapters: 1189, license: 'CC BY-SA 4.0', source: 'https://api.midvash.com/v1/versions/nva', description: 'Tradução baseada na Unlocked Literal Bible.' },
+  { id: 'onbv', label: 'Biblica® Open Nova Bíblia Viva 2007', short: 'ONBV', testament: 'both', books: 66, chapters: 1189, license: 'CC BY-SA 4.0', source: 'https://open.bible/bibles/biblica-open-nova-b%C3%ADblia-viva-2007', description: 'Edição aberta da Biblica, distinta da edição comercial NBV.' },
+  { id: 'tft', label: 'A Bíblia Sagrada, Tradução para Tradutores', short: 'TFT', testament: 'new', books: 27, chapters: 260, license: 'CC BY-SA 4.0', source: 'https://ebible.org/portft/about.html', description: 'Somente Novo Testamento; tradução de Ellis W. Deibler Jr.' }
+] as const;
+const PENDING_BIBLE_VERSIONS = [
+  { id: 'ntbbr', label: 'Nova Tradução BibliaTodo (NTB-BR)', short: 'NTB-BR', books: 66, coverage: 'Bíblia completa', license: 'Autorização gratuita de distribuição digital', source: 'https://www.bibliatodo.org/pt/ntb-br/', status: 'Fonte oficial identificada; importação do arquivo de integração pendente', description: 'A BibliaTodo autoriza o uso digital em aplicativos e leitura offline, preservando o texto e a atribuição.' }
 ] as const;
 const BIBLE_VERSION_KEY = 'meu-pulpito-bible-version-v1';
 const BIBLE_VERSIONS = [
@@ -64,9 +69,9 @@ const BIBLE_VERSIONS = [
     contactUrl: 'https://www.biblica.com/permissions/', contactLabel: 'Ver regras de licenciamento'
   },
   {
-    id: 'NBV', name: 'Biblica® Open Nova Bíblia Viva 2007 (ONBV)', owner: 'Biblica, Inc.',
-    status: 'ONBV aberta integrada; NBV comercial não confirmada',
-    access: 'O leitor já integra a edição aberta Biblica® Open Nova Bíblia Viva 2007 (ONBV), copyright © 2007, 2010 Biblica, Inc., sob Creative Commons Atribuição-CompartilhaIgual 4.0 Internacional (CC BY-SA 4.0). Essa edição permite redistribuição com título e créditos preservados; adaptações devem indicar alterações e ser disponibilizadas sob a mesma licença. A integração da ONBV não confirma nem substitui uma autorização para outra edição comercial identificada apenas como NBV.',
+    id: 'NBV', name: 'Nova Bíblia Viva comercial (NBV)', owner: 'Biblica, Inc.',
+    status: 'Licença comercial não confirmada',
+    access: 'A edição aberta ONBV 2007 já está integrada separadamente no leitor. Ela não confirma nem substitui autorização para a edição comercial identificada como NBV.',
     permissionUrl: 'https://open.bible/bibles/biblica-open-nova-b%C3%ADblia-viva-2007', permissionLabel: 'Ver licença oficial no Open.Bible',
     contactUrl: 'https://ebible.org/find/details.php?id=poronbv', contactLabel: 'Consultar texto, downloads e termos completos'
   },
@@ -124,9 +129,12 @@ export default function App() {
   const [verses, setVerses] = useState<SavedVerse[]>(() => loadData(KEYS.verses, []));
   const [selectedBibleVersion, setSelectedBibleVersion] = useState<string>(() => localStorage.getItem(BIBLE_VERSION_KEY) || 'ARC');
   const [readerVersion, setReaderVersion] = useState<string>(() => loadData('meu-pulpito-reader-version-v1', 'almeida-livre'));
-  const [onbvData, setOnbvData] = useState<OnbvBibleData | null>(null);
+  const [onbvData, setOnbvData] = useState<LocalBibleData | null>(null);
   const [onbvLoading, setOnbvLoading] = useState(false);
   const [onbvError, setOnbvError] = useState('');
+  const [jfaalData, setJfaalData] = useState<LocalBibleData | null>(null);
+  const [jfaalLoading, setJfaalLoading] = useState(false);
+  const [jfaalError, setJfaalError] = useState('');
   const [bibleBooks, setBibleBooks] = useState<BibleBook[]>([]);
   const [booksLoaded, setBooksLoaded] = useState(false);
   const [booksLoading, setBooksLoading] = useState(false);
@@ -151,7 +159,8 @@ export default function App() {
   const [compareError, setCompareError] = useState('');
   const [favoriteVerses, setFavoriteVerses] = useState<BibleFavorite[]>(() => loadData(KEYS.favorites, []));
   const [wholeBibleSearchQuery, setWholeBibleSearchQuery] = useState('');
-  const [wholeBibleSearchVersion, setWholeBibleSearchVersion] = useState<'blivre' | 'onbv'>('blivre');
+  const [wholeBibleSearchVersion, setWholeBibleSearchVersion] = useState<string>('almeida-livre');
+  const [wholeBibleSearchCopyright, setWholeBibleSearchCopyright] = useState('');
   const [wholeBibleSearchResults, setWholeBibleSearchResults] = useState<BibleTextSearchResult[]>([]);
   const [wholeBibleSearchTotal, setWholeBibleSearchTotal] = useState(0);
   const [wholeBibleSearchLoading, setWholeBibleSearchLoading] = useState(false);
