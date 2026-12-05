@@ -1482,7 +1482,7 @@ export default function App() {
         </div>
         <div className="reader-reference-search">
           <label className="field-label">Ir diretamente para uma referência
-            <input value={referenceInput} onChange={e => setReferenceInput(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') void goToBibleReference(); }} placeholder="Ex.: João 3:16 ou Salmos 23" />
+            <input value={referenceInput} onChange={e => { setReferenceInput(e.target.value); if (referenceError) setReferenceError(''); }} onKeyDown={e => { if (e.key === 'Enter') void goToBibleReference(); }} placeholder="Ex.: João 3:16 ou Salmos 23" />
           </label>
           <Button variant="secondary" onClick={() => void goToBibleReference()} disabled={!booksLoaded}><Search size={16} /> Localizar</Button>
         </div>
