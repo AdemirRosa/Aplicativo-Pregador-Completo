@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "tsc -b && vite build",
-    "preview": "vite preview --host 0.0.0.0"
+    "preview": "vite preview --host 0.0.0.0",
+    "predev": "node scripts/build-onbv.mjs",
+    "prebuild": "node scripts/build-onbv.mjs"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",
