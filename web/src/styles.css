@@ -669,3 +669,49 @@ button:disabled { cursor: not-allowed; opacity: .5; }
   .art-studio-preview .settings-actions { width: 100%; }
   .art-studio-preview .settings-actions .button { flex: 1 1 100%; }
 }
+
+
+/* Conta e sincronização em nuvem */
+.cloud-account-panel { gap: 14px; }
+.cloud-status-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  color: #526b50;
+}
+.cloud-status-line h3 { margin: 0 0 4px; color: #303a35; }
+.cloud-status-line .muted { margin: 0; }
+.cloud-sync-status {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 13px;
+  border: 1px solid #e7e4d8;
+  border-radius: 9px;
+  background: #faf9f4;
+  color: #68736c;
+  font-size: 12px;
+}
+.cloud-status-dot {
+  flex: 0 0 auto;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #d5a04b;
+}
+.cloud-status-dot.online { background: #4c9a69; }
+.cloud-notice, .cloud-error {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.cloud-notice { color: #416d50; background: #edf6ee; }
+.cloud-error { color: #9b403c; background: #fbefed; overflow-wrap: anywhere; }
+.cloud-account-panel .settings-actions { display: flex; flex-wrap: wrap; gap: 9px; }
+.cloud-account-panel .field-label { margin: 0; }
+.cloud-account-panel > small { line-height: 1.55; }
+@media (max-width: 600px) {
+  .cloud-account-panel .settings-actions { display: grid; grid-template-columns: 1fr; }
+}
