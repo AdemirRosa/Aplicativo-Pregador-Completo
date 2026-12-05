@@ -15,7 +15,8 @@ Aplicativo pessoal para organizar mensagens, estudos bíblicos e a preparação 
 - Editor de esboços com introdução, tópicos, versículos, explicações, aplicações, ilustrações e conclusão.
 - Modo pregação com navegação entre seções e cronômetro visual.
 - Prévia de apresentação em slides.
-- Catálogo das seis traduções solicitadas (ARC, ARA, NVI, NBV, ACF e NVT), com seleção persistente da versão principal.
+- Catálogo das seis traduções solicitadas (ARC, ARA, NVI, NBV, ACF e NVT), com situação de licenciamento, titular identificado e links oficiais para consulta ou pedido de autorização. As edições protegidas só serão ativadas no leitor após a confirmação da licença e de uma fonte autorizada.
+- A edição Biblica® Open Nova Bíblia Viva (ONBV) permanece disponível como tradução aberta separada; ela não é renomeada automaticamente como NBV.
 - Leitor bíblico conectado à API aberta Midvash: lista de livros, navegação por capítulos, busca por referência, filtro de palavras no capítulo, comparação entre traduções abertas e favoritos.
 - Pesquisa textual em toda a Bíblia usando a edição Bíblia Livre (BLIVRE), identificada como domínio público no catálogo de origem; os resultados mostram livro, capítulo e versículo e podem iniciar um estudo temático.
 - Biblioteca de estudos bíblicos organizada por tema, referência e método, com edição, busca e conversão de estudo em esboço de pregação.
@@ -40,7 +41,8 @@ https://ademirrosa.github.io/Aplicativo-Pregador-Completo/
 
 - Sincronização em nuvem entre dispositivos.
 - Projeção sincronizada por QR Code/código de pareamento.
-- Integração autorizada das edições exatas ARC, ARA, NVI, NBV, ACF e NVT. O leitor não substitui essas edições por traduções livres; cada uma será ativada após confirmação de licença e fonte autorizada.
+- Integração autorizada das edições exatas ARC, ARA, NVI, NBV, ACF e NVT. ARC/ARA/NVT constam no catálogo da API.Bible sob licença Standard, sujeita ao plano e aos termos; a NVI exige consulta específica à Biblica; a NBV original não deve ser confundida com a edição aberta ONBV; a ACF tem limites de citação publicados pela SBTB. A leitura integral de cada edição só será ativada com licença adequada.
+- A API.Bible informa que o uso da Bíblia completa ou do Novo Testamento da Biblica exige licença para entidade legal registrada; confirmar elegibilidade antes de solicitar NVI.
 - Integração autorizada das edições exatas ARC, ARA, NVI, NBV, ACF e NVT. O leitor não substitui essas edições por traduções livres; cada uma será ativada após confirmação de licença e fonte autorizada.
 - Integração direta com API de IA dentro do aplicativo, após configurar um serviço de backend seguro; a versão atual prepara o prompt e abre o ChatGPT, sem armazenar chaves de API.
 - Assistente para estruturar apresentações.
