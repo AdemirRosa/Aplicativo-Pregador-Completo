@@ -734,7 +734,11 @@ export default function App() {
       return;
     }
     setAuthBusy(true); setAuthError(''); setAuthNotice('');
-    const { data, error } = await supabase.auth.signUp({ email: authEmail.trim(), password: authPassword });
+    const { data, error } = await supabase.auth.signUp({
+      email: authEmail.trim(),
+      password: authPassword,
+      options: { emailRedirectTo: window.location.origin + import.meta.env.BASE_URL }
+    });
     setAuthBusy(false);
     if (error) { setAuthError(error.message); return; }
     if (data.session) {
@@ -754,6 +758,22 @@ export default function App() {
     setAuthBusy(false);
     if (error) setAuthError(error.message);
     else setAuthNotice('Login realizado. Preparando sua biblioteca...');
+  }
+
+  async function resendSignupConfirmation() {
+    if (!authEmail.trim()) {
+      setAuthError('Digite o e-mail usado no cadastro.');
+      return;
+    }
+    setAuthBusy(true); setAuthError(''); setAuthNotice('');
+    const { error } = await supabase.auth.resend({
+      type: 'signup',
+      email: authEmail.trim(),
+      options: { emailRedirectTo: window.location.origin + import.meta.env.BASE_URL }
+    });
+    setAuthBusy(false);
+    if (error) setAuthError(error.message);
+    else setAuthNotice('Se houver um cadastro pendente para esse e-mail, enviaremos uma nova confirmação. Verifique também o spam.');
   }
 
   async function sendPasswordReset() {
@@ -1996,7 +2016,7 @@ export default function App() {
           <div className="settings-actions"><Button onClick={signInWithEmail} disabled={authBusy}><LockKeyhole size={16} /> Entrar</Button><Button variant="secondary" onClick={signUpWithEmail} disabled={authBusy}><Mail size={16} /> Criar conta</Button></div>
           <button className="text-link" onClick={sendPasswordReset} disabled={authBusy}>Esqueci minha senha</button>
         </>}
-        {authNotice && <p className="cloud-notice">{authNotice}</p>}
+        {authNotice && <><p className="cloud-notice">{authNotice}</p>{!authUser && authNotice.toLocaleLowerCase('pt-BR').includes('confirma') && <button className="text-link" onClick={resendSignupConfirmation} disabled={authBusy}>Reenviar e-mail de confirmação</button>}</>}
         {authError && <p className="cloud-error">{authError}</p>}
         <small className="muted">Seus dados são privados: cada conta só pode acessar seu próprio backup. Use a mesma conta em todos os seus dispositivos.</small>
       </section>
