@@ -974,13 +974,13 @@ export default function App() {
     URL.revokeObjectURL(url);
   }
   function exportMessageWord(item: Message) {
-    const esc = (v: string) => v.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+    const esc = (v: string) => v.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
     const body = '<h1>'+esc(item.title)+'</h1><p><b>'+esc(item.reference)+'</b></p><h2>Introdução</h2><p>'+esc(item.introduction)+'</p>' + item.topics.map((t,i)=>'<h2>Tópico '+(i+1)+': '+esc(t.title)+'</h2><p><b>'+esc(t.verse)+'</b></p><p>'+esc(t.explanation)+'</p><h3>Aplicação</h3><p>'+esc(t.application)+'</p><h3>Ilustração</h3><p>'+esc(t.illustration)+'</p>').join('') + '<h2>Conclusão</h2><p>'+esc(item.conclusion)+'</p><h2>Notas particulares</h2><p>'+esc(item.notes)+'</p>';
     const url=URL.createObjectURL(new Blob(['<!doctype html><html><head><meta charset="utf-8"></head><body>'+body+'</body></html>'],{type:'application/msword'}));
     const a=document.createElement('a');a.href=url;a.download=(item.title||'mensagem')+'.doc';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
   function printMessage(item: Message) {
-    const esc=(v: string)=>v.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+    const esc=(v: string)=>v.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
     const content=[item.title,item.reference,'INTRODUÇÃO',item.introduction,...item.topics.flatMap((t,i)=>['TÓPICO '+(i+1)+' — '+t.title,t.verse,t.explanation,'Aplicação: '+t.application,'Ilustração: '+t.illustration]),'CONCLUSÃO',item.conclusion,'NOTAS PARTICULARES',item.notes].filter(Boolean).join(String.fromCharCode(10,10));
     const w=window.open('','_blank');if(!w){window.alert('Permita janelas pop-up para imprimir.');return;}
     w.document.write('<html><head><meta charset="utf-8"><style>body{font:12pt Arial;white-space:pre-wrap;line-height:1.5;margin:18mm}@page{size:A4;margin:18mm}</style></head><body>'+esc(content)+'<script>window.onload=()=>window.print()<\\/script></body></html>');w.document.close();
@@ -992,7 +992,7 @@ export default function App() {
   function printAllMessages() {
     if(!messages.length){window.alert('Ainda não há mensagens para imprimir.');return;}
     const w=window.open('','_blank');if(!w){window.alert('Permita janelas pop-up para imprimir.');return;}
-    const esc=(v: string)=>v.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+    const esc=(v: string)=>v.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
     const body=messages.map(item=>'<section><h1>'+esc(item.title)+'</h1><p>'+esc(item.reference)+'</p><pre>'+esc([item.introduction,...item.topics.map(t=>t.title+' '+t.verse+' '+t.explanation+' '+t.application),item.conclusion,item.notes].filter(Boolean).join(' | '))+'</pre></section>').join('');
     w.document.write('<html><head><meta charset="utf-8"><style>body{font:12pt Arial;margin:18mm}pre{white-space:pre-wrap;font:inherit}section{page-break-after:always}@page{size:A4;margin:18mm}</style></head><body>'+body+'<script>window.onload=()=>window.print()<\\/script></body></html>');w.document.close();
   }
