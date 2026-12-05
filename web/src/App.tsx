@@ -1091,8 +1091,15 @@ export default function App() {
       const seen = new Set<string>();
       for (const passage of passages) {
         if (!Array.isArray(passage.verses)) continue;
+        const normalizedApiBook = normalizeBibleSearchText(String(passage.book || ''));
+        const normalizedApiBookName = normalizeBibleSearchText(String(passage.bookName || ''));
         const sourceBook = searchBooks.find(book =>
-          book.slug.en === passage.book || book.slug['pt-br'] === passage.book
+          normalizeBibleSearchText(book.slug.en || '') === normalizedApiBook ||
+          normalizeBibleSearchText(book.slug['pt-br'] || '') === normalizedApiBook ||
+          normalizeBibleSearchText(book.name['pt-br'] || '') === normalizedApiBookName ||
+          normalizeBibleSearchText(book.name.en || '') === normalizedApiBookName ||
+          normalizeBibleSearchText(book.abbrev.pt || '') === normalizedApiBook ||
+          normalizeBibleSearchText(book.abbrev.en || '') === normalizedApiBook
         );
         const bookName = passage.bookName || sourceBook?.name['pt-br'] || sourceBook?.name.en;
         if (!bookName) continue;
@@ -1110,7 +1117,7 @@ export default function App() {
                 pt: sourceBook?.abbrev.pt || sourceBook?.abbrev['pt-br'] || bookName,
                 en: sourceBook?.abbrev.en || sourceBook?.slug.en || passage.book
               },
-              testament: sourceBook?.testament || 'new'
+              testament: sourceBook?.testament || (versionInfo.testament === 'new' ? 'new' : 'unknown')
             },
             chapter: Number(passage.chapter),
             number,
@@ -1556,7 +1563,7 @@ export default function App() {
             wholeBibleSearchResults.slice(0, wholeBibleVisibleCount).map((item,index) => {
               const reference = item.book.name + ' ' + item.chapter + ':' + item.number;
               return <article className="whole-search-result" key={reference + '-' + index}>
-                <div className="whole-search-result-head"><strong>{reference}</strong><span>{searchVersionInfo.short}</span></div>
+                <div className="whole-search-result-head"><strong>{reference}</strong><span>{searchVersionInfo.short} · {item.book.testament === 'old' ? 'Antigo Testamento' : item.book.testament === 'new' ? 'Novo Testamento' : 'Testamento não identificado pela fonte'}</span></div>
                 <p>{item.text}</p>
                 <button className="text-link" onClick={() => openStudyFromBible(reference)}><Lightbulb size={14} /> Estudar esta passagem</button>
               </article>;
