@@ -776,3 +776,35 @@ button:disabled { cursor: not-allowed; opacity: .5; }
     padding: 0 8px;
   }
 }
+
+
+/* Comparação bíblica responsiva: leitura confortável em celulares */
+@media (max-width: 760px) {
+  .compare-settings {
+    grid-template-columns: 1fr;
+    gap: 9px;
+  }
+  .bible-compare-heading {
+    gap: 10px;
+    font-size: 9px;
+  }
+  .bible-compare-row {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    padding: 13px 0;
+  }
+  .bible-compare-row > div {
+    grid-template-columns: 24px minmax(0, 1fr);
+    gap: 8px;
+  }
+  .bible-compare-secondary {
+    border-left: 0;
+    border-top: 1px solid #eeeae1;
+    padding: 10px 0 0;
+  }
+  .bible-compare-row p,
+  .bible-compare-secondary p {
+    font-size: 14px;
+    line-height: 1.75;
+  }
+}
