@@ -1192,8 +1192,34 @@ export default function App() {
       </section>
 
       <section className="panel form-panel">
-        <span className="eyebrow">SUAS SEIS TRADUÇÕES ESCOLHIDAS</span><h3>Situação de integração e licenças</h3>
-        <p className="muted">O leitor só ativa uma edição quando sua fonte e sua licença autorizam o uso. As opções abaixo mostram exatamente o que falta para cada versão; nenhuma tradução diferente será apresentada com o nome de uma das seis escolhidas.</p>
+        <span className="eyebrow">BIBLIOTECA GRATUITA</span><h3>Traduções abertas integradas</h3>
+        <p className="muted">O catálogo abaixo reúne as traduções em português brasileiro que o Meu Púlpito oferece para leitura, comparação e pesquisa. A cobertura é identificada por versão: “AT + NT” indica a Bíblia completa; “somente NT” indica apenas os 27 livros do Novo Testamento.</p>
+        <div className="bible-version-grid">
+          {OPEN_BIBLE_VERSIONS.map(version => <article key={version.id} className="bible-version-card">
+            <span className="bible-version-code">{version.short}</span><strong>{version.label}</strong>
+            <small className="bible-version-owner">{version.books} livros · {version.chapters.toLocaleString('pt-BR')} capítulos · {version.testament === 'new' ? 'Somente Novo Testamento' : 'Antigo e Novo Testamento'}</small>
+            <span className="bible-version-status">{version.license}</span>
+            <p>{version.description}</p>
+            <div className="bible-version-links"><a href={version.source} target="_blank" rel="noreferrer">Fonte e licença <ChevronRight size={13} /></a></div>
+          </article>)}
+          {PENDING_BIBLE_VERSIONS.map(version => <article key={version.id} className="bible-version-card">
+            <span className="bible-version-code">{version.short}</span><strong>{version.label}</strong>
+            <small className="bible-version-owner">{version.books} livros · {version.coverage}</small>
+            <span className="bible-version-status">{version.status}</span>
+            <p>{version.description}</p>
+            <div className="bible-version-links"><a href={version.source} target="_blank" rel="noreferrer">Fonte e condições oficiais <ChevronRight size={13} /></a></div>
+          </article>)}
+        </div>
+        <div className="bible-license-note">
+          <div className="bible-license-top"><strong>Critérios de inclusão</strong><span>Texto e licença identificados</span></div>
+          <p>BLPT e TFT aparecem somente nos livros do Novo Testamento. A NTB-BR permite distribuição digital em aplicativos, mas ainda precisamos importar seu arquivo oficial de integração. A “Versão Fácil de Ler” do World Bible Translation Center não foi incluída integralmente: a permissão pública encontrada limita as citações a 50 versículos sem autorização escrita.</p>
+        </div>
+        <a className="bible-source-link" href="https://api.midvash.com/pt-br" target="_blank" rel="noreferrer">Consultar o catálogo de traduções abertas da Midvash <ChevronRight size={15} /></a>
+      </section>
+
+      <section className="panel form-panel">
+        <span className="eyebrow">TRADUÇÕES COM DIREITOS RESERVADOS</span><h3>Versões comerciais solicitadas</h3>
+        <p className="muted">ARC, ARA, NVI, NBV comercial, ACF e NVT continuam separadas das edições abertas. Só serão ativadas se houver licença ou autorização específica para o uso integral no aplicativo.</p>
         <div className="bible-version-grid">
           {BIBLE_VERSIONS.map(version => <article key={version.id} className="bible-version-card">
             <span className="bible-version-code">{version.id}</span><strong>{version.name}</strong><small className="bible-version-owner">{version.owner}</small>
@@ -1205,12 +1231,6 @@ export default function App() {
             </div>
           </article>)}
         </div>
-        <div className="bible-license-note">
-          <div className="bible-license-top"><strong>Por que ainda não aparecem no seletor de leitura?</strong><span>Proteção de direitos autorais</span></div>
-          <p>ARC, ARA, NVI, NBV, ACF e NVT não são seis arquivos livres para copiar e hospedar. Para mostrar o texto integral, o Meu Púlpito precisa de licença ou de um serviço autorizado para cada edição. A edição aberta ONBV continua disponível no seletor com seu nome e licença próprios.</p>
-          <small>Quando houver autorização e credenciais de acesso, a integração será feita por um serviço seguro no servidor, sem expor chaves privadas no aplicativo.</small>
-        </div>
-        <a className="bible-source-link" href="https://api.midvash.com/pt-br" target="_blank" rel="noreferrer">Ver traduções abertas disponíveis para leitura enquanto isso <ChevronRight size={15} /></a>
       </section>
 
       <section className="panel form-panel">
