@@ -227,7 +227,7 @@ export default function App() {
         if (!Array.isArray(payload.books) || payload.books.length !== 66) {
           throw new Error('O arquivo ONBV não passou pela validação dos 66 livros.');
         }
-        return payload as OnbvBibleData;
+        return payload as LocalBibleData;
       })
       .then(payload => setOnbvData(payload))
       .catch(error => {
@@ -238,6 +238,35 @@ export default function App() {
       });
     return () => controller.abort();
   }, [page, readerVersion, compareEnabled, compareVersion, wholeBibleSearchVersion, onbvData]);
+
+  useEffect(() => {
+    const needsJfaal = page === 'bible' && (
+      readerVersion === 'jfaal' ||
+      (compareEnabled && compareVersion === 'jfaal') ||
+      wholeBibleSearchVersion === 'jfaal'
+    );
+    if (!needsJfaal || jfaalData) return;
+    const controller = new AbortController();
+    setJfaalLoading(true);
+    setJfaalError('');
+    fetch(import.meta.env.BASE_URL + 'data/jfaal.json', { signal: controller.signal })
+      .then(async response => {
+        if (!response.ok) throw new Error('Não foi possível carregar o arquivo local da JFAAL.');
+        const payload = await response.json();
+        if (!Array.isArray(payload.books) || payload.books.length !== 66) {
+          throw new Error('O arquivo JFAAL não passou pela validação dos 66 livros.');
+        }
+        return payload as LocalBibleData;
+      })
+      .then(payload => setJfaalData(payload))
+      .catch(error => {
+        if (error.name !== 'AbortError') setJfaalError(error.message || 'Não foi possível carregar a JFAAL.');
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setJfaalLoading(false);
+      });
+    return () => controller.abort();
+  }, [page, readerVersion, compareEnabled, compareVersion, wholeBibleSearchVersion, jfaalData]);
 
   useEffect(() => {
     if (page !== 'bible' || booksLoaded) return;
@@ -266,36 +295,43 @@ export default function App() {
 
   useEffect(() => {
     if (page !== 'bible' || !booksLoaded || !selectedBookSlug) return;
+    const currentBookForVersion = bibleBooks.find(book => book.slug.en === selectedBookSlug || book.slug['pt-br'] === selectedBookSlug) ?? null;
+    const readerVersionInfo = OPEN_BIBLE_VERSIONS.find(version => version.id === readerVersion);
+    if (readerVersionInfo?.testament === 'new' && currentBookForVersion?.testament === 'old') return;
     const controller = new AbortController();
     setChapterLoading(true);
     setChapterError('');
     setChapterData(null);
     setChapterMeta(null);
-    if (readerVersion === 'onbv') {
+    if (readerVersion === 'onbv' || readerVersion === 'jfaal') {
+      const localData = readerVersion === 'onbv' ? onbvData : jfaalData;
+      const localError = readerVersion === 'onbv' ? onbvError : jfaalError;
+      const localShortName = readerVersion === 'onbv' ? 'ONBV' : 'JFAAL';
       setChapterLoading(true);
-      if (onbvError) {
-        setChapterError(onbvError);
+      if (localError) {
+        setChapterError(localError);
         setChapterLoading(false);
         return;
       }
-      if (!onbvData) return;
+      if (!localData) return;
       const currentBook = bibleBooks.find(book => book.slug.en === selectedBookSlug || book.slug['pt-br'] === selectedBookSlug) ?? null;
       const selectedName = currentBook?.name['pt-br'] || currentBook?.name.en || '';
       const selectedAbbrev = currentBook?.abbrev.pt || currentBook?.abbrev.en || '';
       const normalizeBook = (value: string) => normalizeBibleSearchText(value).replace(/[^a-z0-9]/g, '');
-      const localBook = onbvData.books.find(book =>
+      const localBook = localData.books.find(book =>
+        book.slug === selectedBookSlug ||
         normalizeBook(book.name) === normalizeBook(selectedName) ||
         normalizeBook(book.short) === normalizeBook(selectedAbbrev) ||
         normalizeBook(book.code) === normalizeBook(selectedAbbrev)
       );
       const verses = localBook?.chapters[selectedChapter - 1];
       if (!localBook || !verses) {
-        setChapterError('Não encontrei esse livro ou capítulo no arquivo oficial da ONBV.');
+        setChapterError('Não encontrei esse livro ou capítulo no arquivo local da ' + localShortName + '.');
         setChapterLoading(false);
         return;
       }
       setChapterData({
-        version: 'onbv',
+        version: readerVersion,
         book: localBook.code,
         bookName: localBook.name,
         chapter: selectedChapter,
@@ -304,7 +340,7 @@ export default function App() {
         text: verses.join(' '),
         verses
       });
-      setChapterMeta({ reference: localBook.name + ' ' + selectedChapter, copyright: ONBV_COPYRIGHT, shortName: 'ONBV' });
+      setChapterMeta({ reference: localBook.name + ' ' + selectedChapter, copyright: localData.copyright, shortName: localShortName });
       setChapterLoading(false);
       return;
     }
@@ -324,7 +360,7 @@ export default function App() {
       })
       .finally(() => { if (!controller.signal.aborted) setChapterLoading(false); });
     return () => controller.abort();
-  }, [page, booksLoaded, readerVersion, selectedBookSlug, selectedChapter, chapterRefresh, onbvData, onbvError, bibleBooks]);
+  }, [page, booksLoaded, readerVersion, selectedBookSlug, selectedChapter, chapterRefresh, onbvData, onbvError, jfaalData, jfaalError, bibleBooks]);
 
   useEffect(() => {
     if (compareVersion === readerVersion) {
