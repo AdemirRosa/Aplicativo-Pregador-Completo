@@ -29,11 +29,11 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,ico,png,webmanifest}'],
         runtimeCaching: [
           {
-            urlPattern: /\/data\/onbv\.json$/,
+            urlPattern: /\/data\/(onbv|jfaal)\.json$/,
             handler: 'CacheFirst',
             options: {
-              cacheName: 'meu-pulpito-onbv-texto-integral',
-              expiration: { maxEntries: 1, maxAgeSeconds: 60 * 60 * 24 * 365 },
+              cacheName: 'meu-pulpito-biblias-locais',
+              expiration: { maxEntries: 2, maxAgeSeconds: 60 * 60 * 24 * 365 },
               cacheableResponse: { statuses: [200] }
             }
           },
