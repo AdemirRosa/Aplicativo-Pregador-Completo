@@ -950,11 +950,11 @@ export default function App() {
     setNoteTitle(''); setNoteContent('');
   }
   async function goToBibleReference(value = referenceInput) {
-    const rawQuery = value.trim().replace(/\\s+/g, ' ');
+    const rawQuery = value.trim().replace(/\s+/g, ' ');
     if (!rawQuery) { setReferenceError('Digite uma referência, como Mateus 6:5-15 ou Mateus 6 5 15.'); return; }
     // Aceita também a referência digitada apenas com espaços:
     // "Mateus 6 5" => "Mateus 6:5" e "Mateus 6 5 15" => "Mateus 6:5-15".
-    const plainReference = rawQuery.match(/^(.+?)\\s+(\\d+)\\s+(\\d+)(?:\\s+(\\d+))?$/);
+    const plainReference = rawQuery.match(/^(.+?)\s+(\d+)\s+(\d+)(?:\s+(\d+))?$/);
     const query = plainReference
       ? plainReference[1] + ' ' + plainReference[2] + ':' + plainReference[3] + (plainReference[4] ? '-' + plainReference[4] : '')
       : rawQuery;
