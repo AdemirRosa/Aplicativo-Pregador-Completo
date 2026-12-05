@@ -96,7 +96,7 @@ function parseUsfm(text) {
   function flushVerse() {
     if (chapter !== null && verse !== null) {
       const value = verseText.join('').replace(/\s+/g, ' ').trim();
-      if (!value) throw new Error('Versículo vazio encontrado em capítulo ' + chapter + ', versículo ' + verse + '.');
+      if (!value) { chapters.get(chapter)[verse] = ''; verse = null; verseText = []; return; }
       chapters.get(chapter)[verse] = value;
     }
     verse = null;
