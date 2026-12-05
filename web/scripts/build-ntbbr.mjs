@@ -148,7 +148,7 @@ const archiveSha = createHash('sha256').update(archive).digest('hex');
 const files = unzip(archive);
 const copyrightPage = [...files.entries()].filter(([name]) => /FRT01\.htm|copr\.htm|LICENSE/i.test(name)).map(([, value]) => value).join('\n');
 if (!copyrightPage.includes('Nova Tradução BibliaTodo') || !copyrightPage.includes('BibliaTodo Bible Society')) {
-  throw new Error('Os créditos oficiais da NTB-BR não foram encontrados no pacote.');
+  throw new Error('Créditos não localizados. Arquivos candidatos: ' + [...files.keys()].filter(name => /htm|html|licen|readme/i.test(name)).join(', '));
 }
 
 const books = CANONICAL_BOOKS.map(([code, slug, nameEn, testament]) => {
