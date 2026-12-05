@@ -808,3 +808,31 @@ button:disabled { cursor: not-allowed; opacity: .5; }
     line-height: 1.75;
   }
 }
+
+
+/* Ferramentas de leitura bíblica */
+.reader-reading-tools { display:flex; align-items:center; justify-content:flex-end; gap:7px; flex-wrap:wrap; }
+.reader-reading-tools > span { color:var(--muted,#7b8490); font-size:12px; min-width:38px; text-align:center; }
+.bible-reader-panel.reader-night { background:#111d2d; color:#e9edf4; border-color:#29384b; }
+.bible-reader-panel.reader-night h2,
+.bible-reader-panel.reader-night h3,
+.bible-reader-panel.reader-night .bible-verse-main p,
+.bible-reader-panel.reader-night .bible-compare-row p,
+.bible-reader-panel.reader-night .bible-compare-secondary p { color:#edf1f7; }
+.bible-reader-panel.reader-night .muted,
+.bible-reader-panel.reader-night .eyebrow,
+.bible-reader-panel.reader-night .reader-reading-tools > span { color:#aab8ca; }
+.bible-reader-panel.reader-night .bible-verse-row,
+.bible-reader-panel.reader-night .bible-compare-row,
+.bible-reader-panel.reader-night .reader-passage-heading { border-color:#34445a; }
+.bible-reader-panel.reader-night .bible-verse-main { background:#17263a; border-radius:10px; padding:10px; }
+.bible-reader-panel.reader-night .bible-verse-number { background:#293b53; color:#f0c77c; }
+.bible-reader-panel.reader-night .verse-action { color:#c4d0df; }
+.bible-reader-panel.reader-night .reader-source-pill { background:#26384d; color:#d9e4f2; }
+.bible-verse-main.verse-marked { background:#fff3cf; border-radius:10px; padding:10px; }
+.bible-reader-panel.reader-night .bible-verse-main.verse-marked { background:#4b4028; }
+.verse-mark-action.is-marked { color:#b17d2e; background:#f5e5bd; border-radius:6px; }
+.bible-reader-panel.reader-night .verse-mark-action.is-marked { color:#ffd889; background:#65512d; }
+@media (max-width:760px) {
+  .reader-reading-tools { justify-content:flex-start; margin-top:10px; }
+}
