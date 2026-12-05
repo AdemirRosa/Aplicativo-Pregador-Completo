@@ -551,3 +551,50 @@ button:disabled { cursor: not-allowed; opacity: .5; }
   .favorite-move-label { width: 100%; }
   .favorite-move-label select { flex: 1; max-width: none; }
 }
+
+
+/* Gerador de artes bíblicas para compartilhamento */
+.favorite-share-actions {
+  display: flex;
+  justify-content: flex-end;
+  border-top: 1px solid #eee9df;
+  margin-top: 10px;
+  padding-top: 8px;
+}
+.favorite-share-actions .text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.favorite-share-panel { gap: 14px; }
+.favorite-share-preview {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  margin-top: 8px;
+  padding: 16px;
+  border: 1px solid #e9e2d5;
+  border-radius: 12px;
+  background: #faf8f3;
+}
+.favorite-share-preview img {
+  display: block;
+  width: min(100%, 420px);
+  height: auto;
+  aspect-ratio: 4 / 5;
+  object-fit: contain;
+  border-radius: 8px;
+  box-shadow: 0 8px 26px rgba(35, 31, 24, .16);
+}
+.favorite-share-preview .settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 9px;
+}
+.favorite-share-panel .section-heading { align-items: center; }
+@media (max-width: 600px) {
+  .favorite-share-preview { padding: 10px; }
+  .favorite-share-preview .settings-actions { width: 100%; }
+  .favorite-share-preview .settings-actions .button { flex: 1 1 100%; }
+}
