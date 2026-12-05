@@ -255,6 +255,10 @@ export default function App() {
   const [studyAiResponse, setStudyAiResponse] = useState('');
   const [studyPromptPreview, setStudyPromptPreview] = useState('');
   const [draft, setDraft] = useState<Message | null>(null);
+  const [draftVerseText, setDraftVerseText] = useState('');
+  const [draftVerseStatus, setDraftVerseStatus] = useState('');
+  const [draftVerseLoading, setDraftVerseLoading] = useState(false);
+  const [draftVerseLoadedReference, setDraftVerseLoadedReference] = useState('');
   const [activeMessageId, setActiveMessageId] = useState('');
   const [search, setSearch] = useState('');
   const [duration, setDuration] = useState(30);
@@ -1592,6 +1596,46 @@ export default function App() {
     </div>;
   }
 
+
+  useEffect(() => {
+    if (page !== 'editor' || !draft?.reference.trim()) {
+      setDraftVerseText(''); setDraftVerseStatus(''); setDraftVerseLoadedReference('');
+      return;
+    }
+    const raw = draft.reference.trim().replace(/\\s+/g, ' ');
+    const plain = raw.match(/^(.+?)\\s+(\\d+)\\s+(\\d+)(?:\\s+(\\d+))?$/);
+    const query = plain ? plain[1] + ' ' + plain[2] + ':' + plain[3] + (plain[4] ? '-' + plain[4] : '') : raw;
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      setDraftVerseLoading(true); setDraftVerseStatus('Buscando versículo na tradução selecionada...');
+      try {
+        const parseResponse = await fetch(BIBLE_API + '/parse?q=' + encodeURIComponent(query) + '&version=' + encodeURIComponent(readerVersion) + '&locale=pt-br', {signal:controller.signal});
+        const parsePayload = await parseResponse.json();
+        if (!parseResponse.ok) throw new Error(parsePayload?.error?.message || 'Referência bíblica não encontrada.');
+        const parsed = parsePayload.data;
+        const passageResponse = await fetch(BIBLE_API + '/' + encodeURIComponent(readerVersion) + '/' + encodeURIComponent(parsed.book_slug) + '/' + parsed.chapter + '?locale=pt-br', {signal:controller.signal});
+        const passagePayload = await passageResponse.json();
+        if (!passageResponse.ok) throw new Error(passagePayload?.error?.message || 'Não foi possível carregar o capítulo.');
+        const allVerses: string[] = passagePayload.data?.verses || [];
+        const start = parsed.verse_start ?? 1;
+        const end = parsed.verse_end ?? parsed.verse_start ?? allVerses.length;
+        const text = allVerses.slice(start - 1, end).filter(Boolean).join(' ');
+        if (!text) throw new Error('Não encontrei o texto para essa referência.');
+        const canonical = (parsed.book_name || parsed.book || plain?.[1] || '').toString();
+        setDraftVerseText(text);
+        setDraftVerseLoadedReference(canonical ? canonical.charAt(0).toLocaleUpperCase('pt-BR') + canonical.slice(1) + ' ' + parsed.chapter + ':' + start + (end > start ? '-' + end : '') : query);
+        setDraftVerseStatus('Versículo carregado automaticamente.');
+      } catch (error) {
+        if (error instanceof Error && error.name === 'AbortError') return;
+        setDraftVerseText(''); setDraftVerseLoadedReference('');
+        setDraftVerseStatus(error instanceof Error ? error.message : 'Não foi possível carregar o versículo.');
+      } finally {
+        if (!controller.signal.aborted) setDraftVerseLoading(false);
+      }
+    }, 550);
+    return () => { window.clearTimeout(timer); controller.abort(); };
+  }, [page, draft?.id, draft?.reference, readerVersion]);
+
   function renderEditor() {
     if (!draft) return <EmptyState icon={<FileText />} title="Nenhuma mensagem selecionada" text="Volte à biblioteca e escolha uma mensagem." />;
     return <div className="page-stack editor-page">
@@ -1601,7 +1645,12 @@ export default function App() {
         <span className="eyebrow">IDENTIFICAÇÃO</span><h3>Informações principais</h3>
         <label className="field-label">Título da mensagem<input value={draft.title} onChange={e => updateDraft({title:e.target.value})} placeholder="Ex.: A fé que permanece" /></label>
         <div className="form-row">
-          <label className="field-label">Referência bíblica<input value={draft.reference} onChange={e => updateDraft({reference:e.target.value})} placeholder="Ex.: Hebreus 11:1-6" /></label>
+          <label className="field-label">Referência bíblica<input value={draft.reference} onChange={e => updateDraft({reference:e.target.value})} placeholder="Ex.: João 3:16 ou João 3 16" /></label>
+          <label className="field-label">Tradução do versículo<select value={readerVersion} onChange={e => setReaderVersion(e.target.value)}>{OPEN_BIBLE_VERSIONS.map(version => <option key={version.id} value={version.id}>{version.short} — {version.label}</option>)}</select></label>
+          <div className="bible-reference-preview">
+            <div className="section-heading"><strong>Texto bíblico</strong>{draftVerseLoading && <span className="muted">Carregando...</span>}</div>
+            {draftVerseText ? <><small className="muted">{draftVerseLoadedReference} · {readerVersion.toUpperCase()}</small><p>{draftVerseText}</p><Button variant="secondary" onClick={() => updateDraft({introduction: (draft.introduction.trim() ? draft.introduction.trim() + '\\n\\n' : '') + draftVerseLoadedReference + '\\n' + draftVerseText})}>Adicionar à introdução</Button></> : <small className="muted">{draftVerseStatus || 'Digite uma referência para carregar o texto automaticamente.'}</small>}
+          </div>
           <label className="field-label">Categoria<select value={draft.category} onChange={e => updateDraft({category:e.target.value})}><option>Sermão</option><option>Estudo bíblico</option><option>Mensagem</option><option>Devocional</option></select></label>
           <label className="field-label">Data<input type="date" value={draft.date} onChange={e => updateDraft({date:e.target.value})} /></label>
         </div>
