@@ -1,24 +1,51 @@
-# Pregador Completo
+# Meu Púlpito
 
-Aplicativo Android nativo, de uso particular e funcionamento offline, para apoiar a preparação e a ministração de mensagens.
+Aplicativo pessoal para organizar mensagens, estudos bíblicos e a preparação para ministrações.
 
-## Recursos da primeira versão
-- Sermões, estudos bíblicos, mensagens e biblioteca pessoal.
-- Editor local com título, referência bíblica e conteúdo.
-- Modo apresentação com ajuste do tamanho das letras.
-- Cronômetro de ministração.
-- Checklist de preparação.
-- Exportação de conteúdo em PDF.
-- Backup e restauração dos dados em arquivo JSON.
-- Dados armazenados no próprio aparelho.
+## Plataformas
+
+- PWA responsiva para Android, iPhone/iPad, tablets e Windows.
+- Pode ser instalada pelo navegador compatível.
+- Interface adaptável para celular, tablet e computador.
+- Recursos principais da PWA funcionam offline depois do primeiro carregamento.
+
+## Recursos da versão inicial
+
+- Biblioteca pessoal de mensagens e estudos.
+- Editor de esboços com introdução, tópicos, versículos, explicações, aplicações, ilustrações e conclusão.
+- Modo pregação com navegação entre seções e cronômetro visual.
+- Prévia de apresentação em slides.
+- Caderno pessoal de referências bíblicas.
+- Agenda de compromissos.
+- Anotações pessoais.
+- Backup e restauração em arquivo JSON.
+- Dados salvos localmente no navegador/dispositivo.
+
+## Publicação da versão PWA
+
+A aplicação fica na pasta `web/`. O workflow **Publicar Meu Púlpito (PWA)** compila a aplicação e publica o conteúdo de `web/dist` no GitHub Pages quando há alterações na pasta `web/` ou quando o workflow é executado manualmente.
+
+Depois que o GitHub Pages estiver habilitado para usar **GitHub Actions**, a publicação ficará disponível em:
+
+https://ademirrosa.github.io/Aplicativo-Pregador-Completo/
+
+## Recursos planejados
+
+- Sincronização em nuvem entre dispositivos.
+- Projeção sincronizada por QR Code/código de pareamento.
+- Bíblia integrada com versões licenciadas ou de domínio público.
+- Assistente para estruturar apresentações.
+- Importação e exportação de apresentações.
+
+## Versão Android nativa anterior
+
+A pasta `app/` mantém a primeira versão Android nativa, com armazenamento local e workflow próprio para gerar APK de teste.
+
+Para compilar o APK:
+1. Abra a aba **Actions** do repositório.
+2. Execute **Compilar APK Android**.
+3. Baixe o artefato **Pregador-Completo-debug** após a conclusão.
 
 ## Privacidade
-O aplicativo não solicita permissão de internet e não envia os dados para servidores. O repositório GitHub é usado somente para armazenar o código-fonte e compilar o APK.
 
-## Compilar o APK
-1. Acesse a aba **Actions** deste repositório.
-2. Abra o workflow **Compilar APK Android**.
-3. Aguarde a conclusão da compilação.
-4. Baixe o artefato **Pregador-Completo-debug** na execução concluída.
-
-O APK de teste ficará em `app/build/outputs/apk/debug/app-debug.apk` durante a compilação.
+Na versão PWA inicial, mensagens, agenda, anotações e referências ficam armazenadas localmente no navegador do dispositivo. Faça backups periódicos em **Configurações**. A sincronização em nuvem será implementada em uma etapa posterior.
