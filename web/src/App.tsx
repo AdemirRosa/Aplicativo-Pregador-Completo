@@ -790,10 +790,10 @@ export default function App() {
   }).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)), [messages, search, activeMessageFolder]);
   const upcomingEvents = useMemo(() => [...events].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)), [events]);
   const studyThemes = useMemo(() => [...new Set(savedStudies.map(item => item.theme.trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR')), [savedStudies]);
-  const studyBooks = useMemo(() => [...new Set(savedStudies.map(item => item.reference.trim().replace(/\\s+\\d+[:.].*$/, '')).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR')), [savedStudies]);
+  const studyBooks = useMemo(() => [...new Set(savedStudies.map(item => item.reference.trim().slice(0, item.reference.trim().lastIndexOf(' ')) || item.reference.trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR')), [savedStudies]);
   const filteredStudies = useMemo(() => savedStudies.filter(item => {
     const q = studySearch.trim().toLocaleLowerCase('pt-BR');
-    const book = item.reference.trim().replace(/\\s+\\d+[:.].*$/, '');
+    const book = item.reference.trim().slice(0, item.reference.trim().lastIndexOf(' ')) || item.reference.trim();
     const matchesSearch = !q || [item.title, item.theme, item.reference, item.method].some(value => value.toLocaleLowerCase('pt-BR').includes(q));
     return matchesSearch && (studyThemeFilter === 'Todos' || item.theme === studyThemeFilter) && (studyBookFilter === 'Todos' || book === studyBookFilter);
   }).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)), [savedStudies, studySearch, studyThemeFilter, studyBookFilter]);
