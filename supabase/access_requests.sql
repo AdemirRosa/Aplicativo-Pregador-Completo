@@ -47,7 +47,7 @@ create policy "Owner can review access requests"
   using (lower(coalesce(auth.jwt() ->> 'email','')) = 'ade1000r2010@gmail.com')
   with check (
     lower(coalesce(auth.jwt() ->> 'email','')) = 'ade1000r2010@gmail.com'
-    and status in ('approved','rejected')
+    and status in ('approved','rejected','suspended')
   );
 
 
