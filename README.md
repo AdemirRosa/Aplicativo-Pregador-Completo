@@ -106,3 +106,17 @@ Para compilar o APK:
 ## Privacidade
 
 Na versão PWA inicial, mensagens, agenda, anotações, estudos e referências ficam armazenados localmente no navegador do dispositivo. A pesquisa bíblica consulta a API pública Midvash em lotes de capítulos para as versões hospedadas por ela; ONBV e JFAAL são pesquisadas localmente nos arquivos da aplicação. O assistente de estudo abre o ChatGPT em outra aba e copia o roteiro preparado; a resposta só é guardada no Meu Púlpito quando o usuário a cola e salva. Faça backups periódicos em **Configurações**. A sincronização em nuvem será implementada em uma etapa posterior.
+
+## Configuração da sincronização Supabase
+
+O cliente web usa a URL do projeto e a chave publishable pública. A chave pública pode estar no frontend; nunca coloque service_role ou secret key no aplicativo.
+
+1. No painel Supabase, abra SQL Editor e execute o conteúdo de supabase/schema.sql.
+2. Em Authentication → URL Configuration, defina o Site URL como https://ademirrosa.github.io/Aplicativo-Pregador-Completo/ e inclua essa URL em Redirect URLs.
+3. Publique o site novamente pelo workflow Publicar Meu Púlpito (PWA).
+4. No aplicativo, abra Configurações → Conta e sincronização, crie uma conta com e-mail e senha e confirme o e-mail, caso a confirmação esteja habilitada.
+5. Entre com a mesma conta nos outros dispositivos. A biblioteca sincroniza mensagens, agenda, anotações, referências, favoritos, pastas e estudos.
+
+A tabela public.user_backups usa Row Level Security (RLS): cada usuário autenticado só pode ler e alterar a própria linha, vinculada a auth.uid(). O backup é um documento JSON por conta e usa a regra de última gravação; evite editar simultaneamente a mesma biblioteca em vários dispositivos. Os dados continuam no armazenamento local do navegador mesmo quando o usuário sai da conta ou fica sem internet.
+
+Se a tabela ainda não existir, o aplicativo exibirá erro de sincronização até que o SQL seja executado. O cadastro e o login usam Supabase Auth; ajuste a confirmação de e-mail conforme sua preferência no painel Supabase.
