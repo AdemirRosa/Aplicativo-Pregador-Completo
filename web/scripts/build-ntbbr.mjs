@@ -158,7 +158,7 @@ const books = CANONICAL_BOOKS.map(([code, slug, nameEn, testament]) => {
   const id = usfm.match(/\\id\s+([A-Z0-9]{3})/);
   const name = usfm.match(/\\toc1\s+([^\r\n]+)/);
   const short = usfm.match(/\\toc3\s+([^\r\n]+)/);
-  if (!id || id[1] !== code || !name || !short) throw new Error('Cabeçalho USFM inválido para ' + code);
+  if (!id || id[1] !== code || !name || !short) throw new Error('Cabeçalho USFM inválido para ' + code + ': ' + usfm.slice(0,900));
   return {
     code,
     slug,
