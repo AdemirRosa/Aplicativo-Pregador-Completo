@@ -57,7 +57,21 @@ Aplicativo pessoal para organizar mensagens, estudos bíblicos e a preparação 
 - Arquivo USFM oficial: https://ebible.org/Scriptures/poronbv_usfm.zip
 - SHA-256 do arquivo conferido: `7737bf255a0c79d0d802e28d032672e81d275fbddae23da054341ed5e153b79c`.
 - Licença do texto: Creative Commons BY-SA 4.0. A atribuição é exibida no leitor. A apresentação digital converte a estrutura USFM para leitura por versículos; marcações editoriais, notas de rodapé e instruções de diagramação não são exibidas como texto bíblico.
-- `npm run dev` e `npm run build` executam `scripts/build-onbv.mjs`, que baixa o arquivo oficial, valida o hash e a licença, converte o conteúdo e interrompe a compilação se a contagem esperada de livros, capítulos e versículos não corresponder.
+- `npm run dev` e `npm run build` executam `scripts/build-onbv.mjs` e `scripts/build-jfaal.mjs`. Os scripts baixam fontes oficiais fixadas, validam licenças, estrutura e contagens de livros/capítulos/versículos e interrompem a compilação se a validação falhar.
+
+### Fonte e reprodução da JFAAL
+
+- Fonte do projeto: https://github.com/BibliaJFAAL/JFAAL
+- Arquivo utilizado: `atualizada/1911-JFAAtualizadaLivre.json`, no commit fixado `5d41ae97bbe1fee9c48d8a3a36404addbb149621`.
+- Licença do texto: Creative Commons Atribuição 3.0 Brasil (CC BY 3.0 BR). Crédito: Marcos Cristiano Alves Ferreira, setembro de 2024.
+- O build valida 66 livros, 1.189 capítulos e 31.102 versículos antes de gerar `public/data/jfaal.json`. O texto é preservado; apenas a estrutura é normalizada para o leitor.
+
+### Fonte e condições da NTB-BR pendente
+
+- Fonte oficial: https://www.bibliatodo.org/pt/ntb-br/
+- A BibliaTodo autoriza a distribuição digital do texto integral em sites e aplicativos, inclusive leitura offline, sem royalties, desde que o texto e a atribuição sejam preservados e comentários/acréscimos sejam distinguidos.
+- Crédito oficial: “Bíblia Sagrada, Nova Tradução BibliaTodo (NTB-BR). Publicada por BibliaTodo Bible Society, selo editorial da BibliaTodo LLC. https://www.bibliatodo.org/pt/ntb-br/”.
+- O arquivo JSON oficial para integração ainda precisa ser importado; por isso a NTB-BR aparece no catálogo como pendente e não está disponível no seletor de leitura.
 
 ## Publicação da versão PWA
 
@@ -89,4 +103,4 @@ Para compilar o APK:
 
 ## Privacidade
 
-Na versão PWA inicial, mensagens, agenda, anotações, estudos e referências ficam armazenados localmente no navegador do dispositivo. A pesquisa bíblica envia o termo digitado ao serviço público ABíbliaDigital para consultar a versão BLIVRE. O assistente de estudo abre o ChatGPT em outra aba e copia o roteiro preparado; a resposta só é guardada no Meu Púlpito quando o usuário a cola e salva. Faça backups periódicos em **Configurações**. A sincronização em nuvem será implementada em uma etapa posterior.
+Na versão PWA inicial, mensagens, agenda, anotações, estudos e referências ficam armazenados localmente no navegador do dispositivo. A pesquisa bíblica consulta a API pública Midvash em lotes de capítulos para as versões hospedadas por ela; ONBV e JFAAL são pesquisadas localmente nos arquivos da aplicação. O assistente de estudo abre o ChatGPT em outra aba e copia o roteiro preparado; a resposta só é guardada no Meu Púlpito quando o usuário a cola e salva. Faça backups periódicos em **Configurações**. A sincronização em nuvem será implementada em uma etapa posterior.
