@@ -462,7 +462,8 @@ export default function App() {
 
   function saveStudy() {
     const item = buildCurrentStudy();
-    if (!item.theme && !item.reference && !item.objective && !item.context && !item.aiResponse && !item.title) return;
+    const hasStudyContent = [studyTitle, studyTheme, studyReference, studyObjective, studyContext, studyObservations, studyInterpretation, studyApplication, studyConclusion, studyAiResponse].some(value => value.trim());
+    if (!hasStudyContent) return;
     setSavedStudies(current => current.some(study => study.id === item.id)
       ? current.map(study => study.id === item.id ? item : study)
       : [item, ...current]);
