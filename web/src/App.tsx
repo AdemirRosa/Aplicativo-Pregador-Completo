@@ -145,6 +145,8 @@ export default function App() {
   const [authBusy, setAuthBusy] = useState(false);
   const [authEmail, setAuthEmail] = useState('');
   const [authPassword, setAuthPassword] = useState('');
+  const [recoveryMode, setRecoveryMode] = useState(false);
+  const [newPassword, setNewPassword] = useState('');
   const [authNotice, setAuthNotice] = useState('');
   const [authError, setAuthError] = useState('');
   const [accessName, setAccessName] = useState('');
@@ -317,6 +319,7 @@ export default function App() {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!mounted) return;
       setAuthUser(session?.user ?? null);
+      if (_event === 'PASSWORD_RECOVERY') setRecoveryMode(true);
       setSyncReady(false);
       setCloudError('');
       setCloudStatus(session?.user ? 'Conectando sua biblioteca...' : 'Entre na sua conta para ativar a sincronização.');
@@ -1026,6 +1029,17 @@ export default function App() {
     setAuthBusy(false);
     if (error) setAuthError(error.message);
     else setAuthNotice('Se o endereço estiver cadastrado, você receberá um e-mail com as instruções de recuperação.');
+  }
+
+
+  async function saveNewPassword() {
+    if (newPassword.length < 8) { setAuthError('A nova senha precisa ter pelo menos 8 caracteres.'); return; }
+    setAuthBusy(true); setAuthError(''); setAuthNotice('');
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    setAuthBusy(false);
+    if (error) { setAuthError(error.message); return; }
+    setNewPassword(''); setRecoveryMode(false);
+    setAuthNotice('Senha alterada com sucesso! Agora você já pode entrar com a nova senha.');
   }
 
   async function signOutCloud() {
@@ -2727,6 +2741,15 @@ export default function App() {
   if (authLoading || (authUser && accessApprovalStatus === 'checking')) {
     return <main className="auth-gate"><section className="panel form-panel"><h2>Meu Púlpito</h2><p className="muted">Verificando sua autorização de acesso...</p></section></main>;
   }
+  if (recoveryMode) {
+    return <main className="auth-gate"><section className="panel form-panel">
+      <div className="brand"><div className="brand-icon"><BookOpen size={24}/></div><div><strong>Meu Púlpito</strong><small>RECUPERAÇÃO DE SENHA</small></div></div>
+      <h2>Crie uma nova senha</h2><p className="muted">Digite sua nova senha para recuperar o acesso à sua conta.</p>
+      <label className="field-label">Nova senha<input type="password" autoComplete="new-password" value={newPassword} onChange={e=>setNewPassword(e.target.value)} placeholder="Mínimo de 8 caracteres"/></label>
+      <Button onClick={()=>void saveNewPassword()} disabled={authBusy}>{authBusy?'Salvando...':'Salvar nova senha'}</Button>
+      {authNotice && <p className="cloud-notice">{authNotice}</p>}{authError && <p className="cloud-error">{authError}</p>}
+    </section></main>;
+  }
   if (!authUser || (authUser.email?.toLowerCase() !== ADMIN_EMAIL && accessApprovalStatus !== 'approved')) {
     const gateMessage = !authUser ? 'Para utilizar o Meu Púlpito, solicite autorização e entre com sua conta.' : accessApprovalStatus === 'pending' ? 'Sua solicitação está aguardando a aprovação do administrador.' : accessApprovalStatus === 'rejected' ? 'Sua solicitação não foi aprovada. Entre em contato com o administrador.' : accessApprovalStatus === 'error' ? 'Não foi possível verificar sua autorização. Tente novamente mais tarde.' : 'Não encontramos uma solicitação aprovada para este e-mail. Envie seu pedido abaixo.';
     return <main className="auth-gate"><section className="panel form-panel">
@@ -2743,6 +2766,7 @@ export default function App() {
       <label className="field-label">E-mail da conta<input type="email" value={authEmail} onChange={e=>setAuthEmail(e.target.value)} placeholder="seuemail@exemplo.com"/></label>
       <label className="field-label">Senha<input type="password" value={authPassword} onChange={e=>setAuthPassword(e.target.value)} placeholder="Sua senha"/></label>
       <div className="settings-actions"><Button onClick={signInWithEmail} disabled={authBusy}>Entrar</Button><Button variant="secondary" onClick={signUpWithEmail} disabled={authBusy}>Criar conta</Button></div>
+      <button className="text-link" onClick={()=>void sendPasswordReset()} disabled={authBusy}>Esqueci minha senha</button>
       {authNotice && <p className="cloud-notice">{authNotice}</p>}{authError && <p className="cloud-error">{authError}</p>}
       <small className="muted">Acesso liberado somente após aprovação do administrador.</small>
     </section></main>;
