@@ -363,15 +363,17 @@ export default function App() {
 
   useEffect(() => {
     const currentCompareVersion = OPEN_BIBLE_VERSIONS.find(version => version.id === compareVersion);
-    const compareIsUnavailableForBook = selectedBook?.testament === 'old' && currentCompareVersion?.testament === 'new';
+    const currentSelectedBook = bibleBooks.find(book => book.slug.en === selectedBookSlug || book.slug['pt-br'] === selectedBookSlug);
+    const isOldTestamentBook = currentSelectedBook?.testament === 'old';
+    const compareIsUnavailableForBook = isOldTestamentBook && currentCompareVersion?.testament === 'new';
     if (compareVersion === readerVersion || compareIsUnavailableForBook) {
       const alternative = OPEN_BIBLE_VERSIONS.find(version =>
         version.id !== readerVersion &&
-        (selectedBook?.testament !== 'old' || version.testament !== 'new')
+        (!isOldTestamentBook || version.testament !== 'new')
       );
       if (alternative) setCompareVersion(alternative.id);
     }
-  }, [readerVersion, compareVersion, selectedBook?.testament]);
+  }, [readerVersion, compareVersion, bibleBooks, selectedBookSlug]);
 
   useEffect(() => {
     if (page !== 'bible' || !compareEnabled || !booksLoaded || !selectedBookSlug) {
