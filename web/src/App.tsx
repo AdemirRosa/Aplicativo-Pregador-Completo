@@ -723,6 +723,36 @@ export default function App() {
     return () => window.clearInterval(timer);
   }, [timerRunning]);
 
+  useEffect(() => {
+    if (page !== 'preach' && page !== 'slides') return;
+    function handlePresentationKeys(event: KeyboardEvent) {
+      const target = event.target as HTMLElement | null;
+      if (target && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON'].includes(target.tagName))) return;
+      if (event.key === 'ArrowRight' || event.key === 'PageDown') {
+        event.preventDefault();
+        if (page === 'slides') setSlideIndex(value => Math.min(Math.max(0, slideItems.length - 1), value + 1));
+        else setSectionIndex(value => Math.min(Math.max(0, sections.length - 1), value + 1));
+      } else if (event.key === 'ArrowLeft' || event.key === 'PageUp') {
+        event.preventDefault();
+        if (page === 'slides') setSlideIndex(value => Math.max(0, value - 1));
+        else setSectionIndex(value => Math.max(0, value - 1));
+      } else if (page === 'preach' && event.code === 'Space') {
+        event.preventDefault();
+        setTimerRunning(value => value ? false : secondsLeft > 0);
+      } else if (event.key === 'Home') {
+        event.preventDefault();
+        if (page === 'slides') setSlideIndex(0);
+        else setSectionIndex(0);
+      } else if (event.key === 'End') {
+        event.preventDefault();
+        if (page === 'slides') setSlideIndex(Math.max(0, slideItems.length - 1));
+        else setSectionIndex(Math.max(0, sections.length - 1));
+      }
+    }
+    window.addEventListener('keydown', handlePresentationKeys);
+    return () => window.removeEventListener('keydown', handlePresentationKeys);
+  }, [page, sections.length, slideItems.length, secondsLeft]);
+
   const activeMessage = messages.find(item => item.id === activeMessageId) ?? null;
   const filteredMessages = useMemo(() => messages.filter(item => {
     const q = search.toLocaleLowerCase('pt-BR');
@@ -1373,6 +1403,7 @@ export default function App() {
     return <div className="preach-layout">
       <div className="preach-top"><Button variant="ghost" onClick={() => {setTimerRunning(false);setPage('messages');}}><ArrowLeft size={17} /> Sair do modo pregação</Button><span className="live-label"><span /> MODO PREGAÇÃO</span><button className="icon-button" onClick={() => document.documentElement.requestFullscreen?.()} aria-label="Tela cheia"><MonitorPlay size={18} /></button></div>
       <div className="preach-content">
+        <p className="presentation-shortcuts">Atalhos: ← → ou Page Up / Page Down para navegar · Espaço para iniciar/pausar o cronômetro · Home/End para início/fim</p>
         <div className="preach-message-title"><span>{activeMessage.reference}</span><h2>{activeMessage.title}</h2></div>
         <div className="preach-section"><span className="eyebrow">PARTE {sectionIndex + 1} DE {sections.length}</span><h1>{current?.title}</h1><p>{current?.text}</p></div>
         <div className="preach-controls"><Button variant="secondary" onClick={() => setSectionIndex(value => Math.max(0,value - 1))} disabled={sectionIndex === 0}><ChevronLeft /> Anterior</Button><span>{sectionIndex + 1} / {sections.length}</span><Button onClick={() => setSectionIndex(value => Math.min(sections.length - 1,value + 1))} disabled={sectionIndex >= sections.length - 1}>Próximo <ChevronRight /></Button></div>
@@ -1391,6 +1422,7 @@ export default function App() {
     const current = slideItems[Math.min(slideIndex, slideItems.length - 1)];
     return <div className="slides-page">
       <div className="editor-toolbar"><Button variant="ghost" onClick={() => setPage('messages')}><ArrowLeft size={17} /> Voltar</Button><span className="save-hint">Prévia da apresentação · {slideIndex + 1}/{slideItems.length}</span><Button variant="secondary" onClick={() => document.documentElement.requestFullscreen?.()}><MonitorPlay size={16} /> Tela cheia</Button></div>
+      <p className="presentation-shortcuts">Atalhos: ← → ou Page Up / Page Down para navegar · Home/End para primeiro/último slide</p>
       <div className="slide-canvas"><span className="slide-brand">MEU PÚLPITO</span><div><span className="eyebrow">{activeMessage.reference}</span><h1>{current.title}</h1><p>{current.text || 'Adicione o conteúdo deste slide no editor da mensagem.'}</p></div><span className="slide-number">{String(slideIndex + 1).padStart(2,'0')}</span></div>
       <div className="preach-controls"><Button variant="secondary" onClick={() => setSlideIndex(value => Math.max(0,value - 1))} disabled={slideIndex === 0}><ChevronLeft /> Anterior</Button><span>Slide {slideIndex + 1} de {slideItems.length}</span><Button onClick={() => setSlideIndex(value => Math.min(slideItems.length - 1,value + 1))} disabled={slideIndex >= slideItems.length - 1}>Próximo <ChevronRight /></Button></div>
       <p className="muted center-text">Esta versão cria uma prévia local dos slides. A projeção sincronizada entre dispositivos será adicionada na etapa de conexão em nuvem.</p>
