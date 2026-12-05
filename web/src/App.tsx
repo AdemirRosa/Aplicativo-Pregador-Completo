@@ -120,7 +120,7 @@ function Button({ children, onClick, variant = 'primary', className = '', type =
 
 const navItems: { id: Page; label: string; icon: ReactNode }[] = [
   { id: 'home', label: 'Início', icon: <Home size={19} /> },
-  { id: 'dashboard', label: 'Painel do Pregador', icon: <ChartNoAxesCombined size={19} /> },
+  { id: 'dashboard', label: 'Painel do Pregador', icon: <Library size={19} /> },
   { id: 'messages', label: 'Minhas mensagens', icon: <FileText size={19} /> },
   { id: 'bible', label: 'Bíblia e referências', icon: <BookOpen size={19} /> },
   { id: 'favorites', label: 'Versículos favoritos', icon: <Star size={19} /> },
@@ -1356,11 +1356,11 @@ export default function App() {
     const maxMonthly = Math.max(1,...monthly.map(item=>item.count));
     const nextEvents = upcomingEvents.filter(item => item.date >= today()).slice(0,5);
     return <div className="page-stack">
-      <section className="welcome-strip"><div className="welcome-strip-icon"><ChartNoAxesCombined size={28}/></div><div><h3>Painel do Pregador</h3><p>Uma visão geral das ministrações registradas e da sua preparação.</p></div></section>
+      <section className="welcome-strip"><div className="welcome-strip-icon"><Library size={28}/></div><div><h3>Painel do Pregador</h3><p>Uma visão geral das ministrações registradas e da sua preparação.</p></div></section>
       <section className="stats-grid">
         <div className="stat-card"><span>Total de ministrações</span><strong>{preachingHistory.length}</strong><BookMarked size={20}/></div>
         <div className="stat-card"><span>Ministrações em {currentYear}</span><strong>{yearRecords.length}</strong><CalendarDays size={20}/></div>
-        <div className="stat-card"><span>Locais visitados</span><strong>{places.length}</strong><Church size={20}/></div>
+        <div className="stat-card"><span>Locais visitados</span><strong>{places.length}</strong><BookOpen size={20}/></div>
         <div className="stat-card"><span>Mensagens preparadas</span><strong>{messages.length}</strong><FileText size={20}/></div>
       </section>
       <section className="panel">
@@ -1378,7 +1378,7 @@ export default function App() {
         </section>
       </div>
       <section className="panel"><div className="section-heading"><div><span className="eyebrow">LOCAIS REGISTRADOS</span><h3>Igrejas e locais visitados</h3></div><span className="count-pill">{places.length}</span></div>
-        {places.length ? <div className="quick-grid">{places.map(place=><div className="quick-card" key={place}><span className="quick-icon"><Church/></span><strong>{place}</strong></div>)}</div> : <EmptyState icon={<Church/>} title="Nenhum local registrado" text="Os locais serão contabilizados quando você salvar ministrações no histórico."/>}
+        {places.length ? <div className="quick-grid">{places.map(place=><div className="quick-card" key={place}><span className="quick-icon"><BookOpen/></span><strong>{place}</strong></div>)}</div> : <EmptyState icon={<BookOpen/>} title="Nenhum local registrado" text="Os locais serão contabilizados quando você salvar ministrações no histórico."/>}
         <Button variant="secondary" onClick={()=>setPage('history')}>Abrir histórico de pregações</Button>
       </section>
     </div>;
