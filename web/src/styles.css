@@ -266,3 +266,28 @@ button:disabled { cursor: not-allowed; opacity: .5; }
   body { background: white; }
   .panel, .message-card { box-shadow: none; break-inside: avoid; }
 }
+
+
+/* Bíblia integrada: seletor de traduções e caderno de referências */
+.bible-version-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.bible-version-card { min-width: 0; min-height: 112px; border: 1px solid var(--line); background: #fff; border-radius: 11px; padding: 13px; text-align: left; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; transition: .18s ease; }
+.bible-version-card:hover { border-color: #c6aa78; transform: translateY(-1px); }
+.bible-version-card.selected { border-color: #b6945a; background: #fbf7ef; box-shadow: inset 0 0 0 1px #b6945a; }
+.bible-version-code { background: #eee6d7; color: #876a3e; border-radius: 6px; padding: 4px 7px; font-size: 10px; font-weight: 800; letter-spacing: .6px; }
+.bible-version-card strong { color: var(--navy); font: 600 13px 'Playfair Display', Georgia, serif; line-height: 1.3; }
+.bible-version-card small { color: #8a7657; font-size: 9px; line-height: 1.4; }
+.bible-license-note { border: 1px solid #e6dece; border-left: 3px solid var(--gold); background: #faf7f0; border-radius: 9px; padding: 14px 15px; }
+.bible-license-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; color: var(--navy); font-size: 12px; }
+.bible-license-top span { color: #896c3e; background: #f0e7d7; border-radius: 99px; padding: 5px 8px; font-size: 9px; font-weight: 700; text-align: center; }
+.bible-license-note p { color: #687485; font-size: 11px; line-height: 1.65; margin: 9px 0; }
+.bible-license-note small { color: #9399a1; font-size: 9px; }
+.bible-source-link { display: inline-flex; align-items: center; gap: 4px; width: fit-content; color: #8b6e40; text-decoration: none; font-size: 11px; font-weight: 700; }
+.bible-source-link:hover { text-decoration: underline; }
+.bible-save-meta { display: flex; align-items: center; gap: 8px; color: #7c8490; font-size: 10px; }
+.bible-save-meta strong { color: #8c6d3d; background: #f2ebdf; border-radius: 6px; padding: 5px 8px; }
+.verse-card-actions { display: flex; align-items: center; gap: 5px; }
+@media (max-width: 760px) {
+  .bible-version-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .bible-version-card { min-height: 108px; padding: 11px; }
+  .bible-license-top { flex-direction: column; }
+}
