@@ -14,6 +14,12 @@ create table if not exists public.access_requests (
   reviewed_by text
 );
 
+-- Permite suspender temporariamente um usuário já aprovado.
+alter table public.access_requests drop constraint if exists access_requests_status_check;
+alter table public.access_requests
+  add constraint access_requests_status_check
+  check (status in ('pending','approved','rejected','suspended'));
+
 alter table public.access_requests enable row level security;
 
 drop policy if exists "Anyone can request Meu Pulpito access" on public.access_requests;
