@@ -1250,7 +1250,7 @@ export default function App() {
         </div>
         <div className="bible-license-note">
           <div className="bible-license-top"><strong>Critérios de inclusão</strong><span>Texto e licença identificados</span></div>
-          <p>BLPT e TFT aparecem somente nos livros do Novo Testamento. A NTB-BR permite distribuição digital em aplicativos, mas ainda precisamos importar seu arquivo oficial de integração. A NT-A1819A também contém somente o Novo Testamento, porém sua licença CC BY-NC-ND 3.0 não autoriza redistribuição nem adaptação; por isso aparece apenas no catálogo informativo e não será incorporada ao leitor sem permissão específica. A “Versão Fácil de Ler” do World Bible Translation Center não foi incluída integralmente: a permissão pública encontrada limita as citações a 50 versículos sem autorização escrita.</p>
+          <p>BLPT e TFT aparecem somente nos livros do Novo Testamento. A NTB-BR está integrada ao leitor a partir do pacote USFM oficial; a distribuição digital em aplicativos e leitura offline é autorizada diretamente pela BibliaTodo, preservando o texto e a atribuição. A NT-A1819A também contém somente o Novo Testamento, porém sua licença CC BY-NC-ND 3.0 não autoriza redistribuição nem adaptação; por isso aparece apenas no catálogo informativo e não será incorporada ao leitor sem permissão específica. A “Versão Fácil de Ler” do World Bible Translation Center não foi incluída integralmente: a permissão pública encontrada limita as citações a 50 versículos sem autorização escrita.</p>
         </div>
         <a className="bible-source-link" href="https://api.midvash.com/pt-br" target="_blank" rel="noreferrer">Consultar o catálogo de traduções abertas da Midvash <ChevronRight size={15} /></a>
       </section>
