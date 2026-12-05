@@ -33,7 +33,7 @@ const BIBLE_SEARCH_VERSION = 'blivre';
 const BIBLE_API = 'https://api.midvash.com/v1';
 const OPEN_BIBLE_VERSIONS = [
   { id: 'almeida-livre', label: 'Bíblia Livre (Almeida 1819)', short: 'BL', license: 'CC BY 4.0' },
-  { id: 'onbv', label: 'Open Nova Bíblia Viva', short: 'ONBV', license: 'CC BY-SA 4.0' },
+  { id: 'onbv', label: 'Biblica® Open Nova Bíblia Viva 2007', short: 'ONBV', license: 'CC BY-SA 4.0', source: 'https://open.bible/bibles/biblica-open-nova-b%C3%ADblia-viva-2007' },
   { id: 'nva', label: 'Bíblia Nova Versão de Acesso Livre', short: 'NVA', license: 'CC BY-SA 4.0' },
   { id: 'bpm', label: 'Bíblia Portuguesa Mundial', short: 'BPM', license: 'Domínio público' }
 ] as const;
@@ -61,11 +61,11 @@ const BIBLE_VERSIONS = [
     contactUrl: 'https://www.biblica.com/permissions/', contactLabel: 'Ver regras de licenciamento'
   },
   {
-    id: 'NBV', name: 'Nova Bíblia Viva', owner: 'Biblica, Inc.',
-    status: 'Confirmar a edição NBV solicitada',
-    access: 'A edição original NBV é protegida. Existe a edição identificada oficialmente como Biblica® Open Nova Bíblia Viva (ONBV), sob CC BY-SA 4.0, já oferecida separadamente no leitor. Não vamos renomear ONBV como NBV sem confirmação de que corresponde exatamente à edição desejada.',
-    permissionUrl: 'https://ebible.org/details.php?id=poronbv', permissionLabel: 'Ver licença da edição aberta ONBV',
-    contactUrl: 'https://www.biblica.com/permission-request-form/', contactLabel: 'Consultar a Biblica sobre a NBV'
+    id: 'NBV', name: 'Nova Bíblia Viva (edição aberta ONBV)', owner: 'Biblica, Inc.',
+    status: 'Edição aberta disponível — CC BY-SA 4.0',
+    access: 'A fonte oficial Open.Bible identifica esta edição como Biblica® Open Nova Bíblia Viva 2007 (ONBV), copyright © 2007, 2010 Biblica, Inc., sob Creative Commons Atribuição-CompartilhaIgual 4.0 Internacional (CC BY-SA 4.0). O leitor já oferece ONBV separadamente, com sua sigla e título próprios. A licença permite compartilhar e redistribuir o texto, desde que o título e os créditos sejam preservados; adaptações devem indicar as alterações e ser disponibilizadas sob a mesma licença. Esta edição aberta não deve ser apresentada como se fosse automaticamente idêntica a qualquer outra edição comercial chamada NBV.',
+    permissionUrl: 'https://open.bible/bibles/biblica-open-nova-b%C3%ADblia-viva-2007', permissionLabel: 'Ver licença oficial no Open.Bible',
+    contactUrl: 'https://ebible.org/find/details.php?id=poronbv', contactLabel: 'Consultar texto, downloads e termos completos'
   },
   {
     id: 'ACF', name: 'Almeida Corrigida Fiel', owner: 'Sociedade Bíblica Trinitariana do Brasil',
@@ -890,8 +890,8 @@ export default function App() {
                 </div>;
               })}
           </div>
-          {chapterMeta?.copyright && <div className="bible-copyright"><strong>Crédito e licença da tradução principal</strong><p>{chapterMeta.copyright}</p></div>}
-          {compareEnabled && compareMeta?.copyright && <div className="bible-copyright"><strong>Crédito e licença da tradução comparada</strong><p>{compareMeta.copyright}</p></div>}
+          {actualVersion === 'onbv' ? <div className="bible-copyright"><strong>Crédito e licença da tradução principal</strong><p>Biblica® Open Nova Bíblia Viva™. Copyright © 2007, 2010 by Biblica, Inc. “Biblica” é marca registrada da Biblica, Inc. e é usada com permissão. Obra original disponível gratuitamente em biblica.com e open.bible. Licença Creative Commons Atribuição-CompartilhaIgual 4.0 Internacional (CC BY-SA 4.0).</p><a href="https://open.bible/bibles/biblica-open-nova-b%C3%ADblia-viva-2007" target="_blank" rel="noreferrer">Consultar fonte e licença oficial <ChevronRight size={13} /></a></div> : chapterMeta?.copyright && <div className="bible-copyright"><strong>Crédito e licença da tradução principal</strong><p>{chapterMeta.copyright}</p></div>}
+          {compareEnabled && (compareVersion === 'onbv' ? <div className="bible-copyright"><strong>Crédito e licença da tradução comparada</strong><p>Biblica® Open Nova Bíblia Viva™. Copyright © 2007, 2010 by Biblica, Inc. Obra original disponível gratuitamente em biblica.com e open.bible. Licença Creative Commons Atribuição-CompartilhaIgual 4.0 Internacional (CC BY-SA 4.0).</p><a href="https://open.bible/bibles/biblica-open-nova-b%C3%ADblia-viva-2007" target="_blank" rel="noreferrer">Consultar fonte e licença oficial <ChevronRight size={13} /></a></div> : compareMeta?.copyright && <div className="bible-copyright"><strong>Crédito e licença da tradução comparada</strong><p>{compareMeta.copyright}</p></div>)}
           {chapterMeta?.versionNotice && <div className="reader-error">A fonte informou uma substituição de tradução: {chapterMeta.versionNotice.message}</div>}
         </div>}
       </section>
