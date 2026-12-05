@@ -1064,6 +1064,8 @@ export default function App() {
     const actualVersion = chapterData?.version || readerVersion;
     const actualVersionInfo = OPEN_BIBLE_VERSIONS.find(item => item.id === actualVersion);
     const actualVersionName = actualVersionInfo?.label || actualVersion;
+    const searchVersionInfo = OPEN_BIBLE_VERSIONS.find(item => item.id === wholeBibleSearchVersion) || OPEN_BIBLE_VERSIONS[0];
+    const localSearchLoading = (wholeBibleSearchVersion === 'onbv' && onbvLoading) || (wholeBibleSearchVersion === 'jfaal' && jfaalLoading);
     const visibleVerses = chapterVerseItems;
     const compareVerses = compareData?.verses ?? [];
     const chapterStart = chapterData?.verse ?? 1;
@@ -1081,13 +1083,14 @@ export default function App() {
         </div>
         <div className="reader-controls-grid">
           <label className="field-label">Tradução para leitura
-            <select value={readerVersion} onChange={e => { setReaderVersion(e.target.value); setFocusVerseStart(null); setFocusVerseEnd(null); }}>
-              {OPEN_BIBLE_VERSIONS.map(version => <option value={version.id} key={version.id}>{version.short} — {version.label}</option>)}
+            <select value={readerVersion} onChange={e => { setReaderVersion(e.target.value); setFocusVerseStart(null); setFocusVerseEnd(null); setChapterSearch(''); }}>
+              {OPEN_BIBLE_VERSIONS.map(version => <option value={version.id} key={version.id}>{version.short} — {version.label} ({version.testament === 'new' ? 'somente NT' : 'AT + NT'})</option>)}
+              {PENDING_BIBLE_VERSIONS.map(version => <option value={version.id} key={version.id} disabled>{version.short} — {version.label} (importação pendente)</option>)}
             </select>
           </label>
           <label className="field-label">Livro
             <select value={selectedBookSlug} disabled={!bibleBooks.length} onChange={e => { setSelectedBookSlug(e.target.value); setSelectedChapter(1); setFocusVerseStart(null); setFocusVerseEnd(null); }}>
-              {bibleBooks.map(book => <option value={book.slug.en || book.slug['pt-br']} key={book.slug.en}>{book.name['pt-br'] || book.name.en}</option>)}
+              {visibleBibleBooks.map(book => <option value={book.slug.en || book.slug['pt-br']} key={book.slug.en}>{book.name['pt-br'] || book.name.en}</option>)}
             </select>
           </label>
           <label className="field-label">Capítulo
@@ -1110,10 +1113,10 @@ export default function App() {
         {compareEnabled && <div className="compare-settings">
           <label className="field-label">Comparar com
             <select value={compareVersion} onChange={e => setCompareVersion(e.target.value)}>
-              {OPEN_BIBLE_VERSIONS.filter(version => version.id !== readerVersion).map(version => <option value={version.id} key={version.id}>{version.short} — {version.label}</option>)}
+              {OPEN_BIBLE_VERSIONS.filter(version => version.id !== readerVersion && (version.testament !== 'new' || selectedBook?.testament === 'new')).map(version => <option value={version.id} key={version.id}>{version.short} — {version.label} ({version.testament === 'new' ? 'somente NT' : 'AT + NT'})</option>)}
             </select>
           </label>
-          <p className="muted">A comparação mostra duas traduções de acesso aberto. As seis versões solicitadas anteriormente serão liberadas aqui quando as respectivas autorizações estiverem disponíveis.</p>
+          <p className="muted">As traduções que contêm somente o Novo Testamento aparecem na comparação apenas quando você estiver em um livro do Novo Testamento.</p>
         </div>}
         {(booksLoading || chapterLoading) && <div className="reader-loading"><span className="loading-spinner" /> Carregando a passagem bíblica...</div>}
         {booksError && <div className="reader-error-panel"><strong>Não foi possível abrir a Bíblia.</strong><p>{booksError}</p><Button variant="secondary" onClick={() => { setBooksLoaded(false); setBooksError(''); }}>Tentar novamente</Button></div>}
@@ -1157,24 +1160,24 @@ export default function App() {
       </section>
 
       <section className="panel form-panel whole-bible-search-panel">
-        <div className="section-heading"><div><span className="eyebrow">PESQUISA EM TODA A BÍBLIA</span><h3>Encontre palavras e expressões</h3></div><span className="category-pill">{wholeBibleSearchVersion === 'onbv' ? 'ONBV · CC BY-SA 4.0' : 'BLIVRE · domínio público'}</span></div>
+        <div className="section-heading"><div><span className="eyebrow">PESQUISA EM TODA A BÍBLIA</span><h3>Encontre palavras e expressões</h3></div><span className="category-pill">{searchVersionInfo.short} · {searchVersionInfo.license} · {searchVersionInfo.testament === 'new' ? 'somente NT' : 'AT + NT'}</span></div>
         <div className="reader-controls-grid">
           <label className="field-label">Tradução para pesquisa
-            <select value={wholeBibleSearchVersion} onChange={e => { setWholeBibleSearchVersion(e.target.value as 'blivre' | 'onbv'); setWholeBibleSearchResults([]); setWholeBibleSearchTotal(0); setWholeBibleSearchDone(false); setWholeBibleSearchError(''); }}>
-              <option value="blivre">BLIVRE — Bíblia Livre</option>
-              <option value="onbv">ONBV — Open Nova Bíblia Viva 2007</option>
+            <select value={wholeBibleSearchVersion} onChange={e => { setWholeBibleSearchVersion(e.target.value); setWholeBibleSearchResults([]); setWholeBibleSearchTotal(0); setWholeBibleSearchCopyright(''); setWholeBibleSearchDone(false); setWholeBibleSearchError(''); }}>
+              {OPEN_BIBLE_VERSIONS.map(version => <option value={version.id} key={version.id}>{version.short} — {version.label} ({version.testament === 'new' ? 'somente NT' : 'AT + NT'})</option>)}
+              {PENDING_BIBLE_VERSIONS.map(version => <option value={version.id} key={version.id} disabled>{version.short} — {version.label} (importação pendente)</option>)}
             </select>
           </label>
           <label className="field-label">O que deseja pesquisar?
             <input value={wholeBibleSearchQuery} onChange={e => setWholeBibleSearchQuery(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') void searchWholeBible(); }} placeholder="Ex.: fé, esperança, amor, perdão..." />
           </label>
         </div>
-        <p className="muted">{wholeBibleSearchVersion === 'onbv' ? 'A pesquisa percorre o texto oficial da Biblica® Open Nova Bíblia Viva 2007 (ONBV), em todos os 66 livros, e confirma palavras inteiras, sem diferenciar maiúsculas, minúsculas ou acentos.' : 'A pesquisa percorre a Bíblia Livre (BLIVRE) e confirma palavras inteiras, sem diferenciar maiúsculas, minúsculas ou acentos. Em expressões com mais de uma palavra, todos os termos precisam aparecer no versículo. Assim, “amor” não inclui “amoroso” nem “amores”.'}</p>
-        <div className="settings-actions"><Button onClick={() => void searchWholeBible()} disabled={wholeBibleSearchLoading || wholeBibleSearchQuery.trim().length < 2 || (wholeBibleSearchVersion === 'onbv' && onbvLoading)}><Search size={16} /> {onbvLoading && wholeBibleSearchVersion === 'onbv' ? 'Carregando ONBV...' : wholeBibleSearchLoading ? 'Pesquisando...' : 'Pesquisar em toda a Bíblia'}</Button><Button variant="ghost" onClick={() => { setWholeBibleSearchQuery(''); setWholeBibleSearchResults([]); setWholeBibleSearchTotal(0); setWholeBibleSearchDone(false); setWholeBibleSearchError(''); }}>Limpar</Button></div>
-        {wholeBibleSearchLoading && <div className="reader-loading"><span className="loading-spinner" /> Pesquisando nos 66 livros...</div>}
+        <p className="muted">A pesquisa percorre {searchVersionInfo.books} livros de {searchVersionInfo.short}, confirma palavras inteiras e não diferencia maiúsculas, minúsculas ou acentos. Em expressões com mais de uma palavra, todos os termos precisam aparecer no mesmo versículo.</p>
+        <div className="settings-actions"><Button onClick={() => void searchWholeBible()} disabled={wholeBibleSearchLoading || localSearchLoading || wholeBibleSearchQuery.trim().length < 2}><Search size={16} /> {localSearchLoading ? 'Carregando ' + searchVersionInfo.short + '...' : wholeBibleSearchLoading ? 'Pesquisando...' : 'Pesquisar em toda a Bíblia'}</Button><Button variant="ghost" onClick={() => { setWholeBibleSearchQuery(''); setWholeBibleSearchResults([]); setWholeBibleSearchTotal(0); setWholeBibleSearchCopyright(''); setWholeBibleSearchDone(false); setWholeBibleSearchError(''); }}>Limpar</Button></div>
+        {wholeBibleSearchLoading && <div className="reader-loading"><span className="loading-spinner" /> Pesquisando nos {searchVersionInfo.books} livros de {searchVersionInfo.short}...</div>}
         {wholeBibleSearchError && <div className="reader-error-panel"><strong>Não foi possível concluir a pesquisa.</strong><p>{wholeBibleSearchError}</p><Button variant="secondary" onClick={() => void searchWholeBible()}>Tentar novamente</Button></div>}
         {wholeBibleSearchDone && <div className="whole-search-results">
-          <div className="section-heading"><div><strong className="whole-search-total">{wholeBibleSearchTotal.toLocaleString('pt-BR')} ocorrência(s)</strong><small className="whole-search-caption">{wholeBibleSearchVersion === 'onbv' ? 'Encontradas na Biblica® Open Nova Bíblia Viva 2007 (ONBV)' : 'Encontradas na Bíblia Livre (BLIVRE)'}</small></div></div>
+          <div className="section-heading"><div><strong className="whole-search-total">{wholeBibleSearchTotal.toLocaleString('pt-BR')} ocorrência(s)</strong><small className="whole-search-caption">Encontradas em {searchVersionInfo.label} ({searchVersionInfo.short})</small></div></div>
           {wholeBibleSearchResults.length === 0 ? <EmptyState icon={<Search />} title="Nenhuma ocorrência encontrada" text="Tente outra palavra ou expressão." /> :
             wholeBibleSearchResults.slice(0, wholeBibleVisibleCount).map((item,index) => {
               const reference = item.book.name + ' ' + item.chapter + ':' + item.number;
@@ -1185,7 +1188,7 @@ export default function App() {
               </article>;
             })}
           {wholeBibleSearchResults.length > wholeBibleVisibleCount && <Button variant="secondary" onClick={() => setWholeBibleVisibleCount(value => value + 40)}>Mostrar mais resultados ({wholeBibleSearchResults.length - wholeBibleVisibleCount} restantes)</Button>}
-          <div className="bible-copyright"><strong>Fonte da pesquisa</strong>{wholeBibleSearchVersion === 'onbv' ? <><p>{ONBV_COPYRIGHT}</p><a href="https://open.bible/bibles/biblica-open-nova-b%C3%ADblia-viva-2007" target="_blank" rel="noreferrer">Consultar fonte e licença oficial <ChevronRight size={13} /></a></> : <><p>Bíblia Livre (BLIVRE, 2018), classificada como domínio público no catálogo da coleção de origem. Serviço de pesquisa: ABíbliaDigital.</p><a href="https://github.com/damarals/biblias" target="_blank" rel="noreferrer">Ver catálogo e informações da versão</a></>}</div>
+          <div className="bible-copyright"><strong>Crédito e licença da tradução pesquisada</strong><p>{wholeBibleSearchCopyright || searchVersionInfo.license}</p><a href={searchVersionInfo.source} target="_blank" rel="noreferrer">Consultar fonte e licença oficial <ChevronRight size={13} /></a></div>
         </div>}
       </section>
 
