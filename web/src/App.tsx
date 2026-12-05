@@ -9,6 +9,10 @@ import {
   Search, Settings, Trash2, Upload, X, Star, Copy, GraduationCap, Sparkles, Cloud, LogOut, Mail, LockKeyhole, RefreshCw, Printer, MessageCircle
 } from 'lucide-react';
 
+const ADMIN_EMAIL = 'ade1000r2010@gmail.com';
+
+type AccessRequest = { id: number; full_name: string; email: string; device: string; message: string; status: 'pending' | 'approved' | 'rejected'; created_at: string };
+
 type Page = 'home' | 'dashboard' | 'messages' | 'editor' | 'bible' | 'favorites' | 'artstudio' | 'studies' | 'agenda' | 'notes' | 'history' | 'settings' | 'preach' | 'slides' | 'exports';
 type Topic = { id: string; title: string; verse: string; explanation: string; application: string; illustration: string };
 type Message = {
@@ -143,6 +147,15 @@ export default function App() {
   const [authPassword, setAuthPassword] = useState('');
   const [authNotice, setAuthNotice] = useState('');
   const [authError, setAuthError] = useState('');
+  const [accessName, setAccessName] = useState('');
+  const [accessEmail, setAccessEmail] = useState('');
+  const [accessDevice, setAccessDevice] = useState('');
+  const [accessMessage, setAccessMessage] = useState('');
+  const [accessSending, setAccessSending] = useState(false);
+  const [accessNotice, setAccessNotice] = useState('');
+  const [accessError, setAccessError] = useState('');
+  const [accessRequests, setAccessRequests] = useState<AccessRequest[]>([]);
+  const [accessLoading, setAccessLoading] = useState(false);
   const [syncReady, setSyncReady] = useState(false);
   const [cloudStatus, setCloudStatus] = useState('Entre na sua conta para ativar a sincronização.');
   const [cloudError, setCloudError] = useState('');
@@ -315,6 +328,11 @@ export default function App() {
     });
     return () => { mounted = false; subscription.unsubscribe(); };
   }, []);
+
+
+  useEffect(() => {
+    if (authUser?.email?.toLowerCase() === ADMIN_EMAIL) void loadAccessRequests();
+  }, [authUser?.email]);
 
   async function refreshBackupHistory() {
     if (!authUser) return;
@@ -899,6 +917,38 @@ export default function App() {
   }
   function beginSlides(id: string) { setActiveMessageId(id); setSlideIndex(0); setPage('slides'); }
   function resetTimer(nextDuration = duration) { setTimerRunning(false); setDuration(nextDuration); setSecondsLeft(nextDuration * 60); }
+
+
+  async function submitAccessRequest() {
+    if (accessName.trim().length < 2 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(accessEmail.trim())) {
+      setAccessError('Informe seu nome e um e-mail válido para solicitar autorização.');
+      return;
+    }
+    setAccessSending(true); setAccessError(''); setAccessNotice('');
+    const { error } = await supabase.from('access_requests').insert({
+      full_name: accessName.trim(), email: accessEmail.trim().toLowerCase(),
+      device: accessDevice.trim() || 'Não informado', message: accessMessage.trim(), status: 'pending'
+    });
+    setAccessSending(false);
+    if (error) { setAccessError('Não foi possível enviar a solicitação. Tente novamente mais tarde.'); return; }
+    setAccessNotice('Solicitação enviada! O administrador analisará seu pedido.');
+    setAccessName(''); setAccessEmail(''); setAccessDevice(''); setAccessMessage('');
+  }
+
+  async function loadAccessRequests() {
+    if (authUser?.email?.toLowerCase() !== ADMIN_EMAIL) return;
+    setAccessLoading(true);
+    const { data, error } = await supabase.from('access_requests').select('*').order('created_at', { ascending: false }).limit(100);
+    setAccessLoading(false);
+    if (error) { setAccessError('Não foi possível carregar os pedidos. Confira a configuração do banco.'); return; }
+    setAccessRequests((data || []) as AccessRequest[]);
+  }
+
+  async function reviewAccessRequest(id: number, status: 'approved' | 'rejected') {
+    const { error } = await supabase.from('access_requests').update({ status, reviewed_at: new Date().toISOString(), reviewed_by: ADMIN_EMAIL }).eq('id', id);
+    if (error) { setAccessError('Não foi possível atualizar esta solicitação.'); return; }
+    setAccessRequests(current => current.map(request => request.id === id ? { ...request, status } : request));
+  }
 
   async function signUpWithEmail() {
     if (!authEmail.trim() || authPassword.length < 8) {
@@ -2605,6 +2655,24 @@ export default function App() {
   function renderSettings() {
     return <div className="page-stack">
       <section className="welcome-strip"><div className="welcome-strip-icon"><Settings size={28} /></div><div><h3>Seu aplicativo, do seu jeito</h3><p>Seus conteúdos ficam neste dispositivo e podem ser sincronizados com sua conta pessoal na nuvem.</p></div></section>
+
+      <section className="panel form-panel">
+        <span className="eyebrow">ACESSO AO MEU PÚLPITO</span>
+        <h3>Solicitar autorização de uso</h3>
+        <p className="muted">Quer utilizar o Meu Púlpito em seu celular, tablet ou computador? Envie seu pedido ao administrador. O acesso só será liberado após análise e aprovação.</p>
+        <label className="field-label">Nome completo<input value={accessName} onChange={e => setAccessName(e.target.value)} placeholder="Seu nome" /></label>
+        <label className="field-label">E-mail<input type="email" value={accessEmail} onChange={e => setAccessEmail(e.target.value)} placeholder="seuemail@exemplo.com" /></label>
+        <label className="field-label">Dispositivo<select value={accessDevice} onChange={e => setAccessDevice(e.target.value)}><option value="">Selecione</option><option>Android</option><option>iPhone / iPad</option><option>Tablet</option><option>Windows / PC</option><option>Outro dispositivo</option></select></label>
+        <label className="field-label">Mensagem (opcional)<textarea value={accessMessage} onChange={e => setAccessMessage(e.target.value)} placeholder="Conte brevemente como pretende utilizar o aplicativo." rows={3} /></label>
+        <Button onClick={() => void submitAccessRequest()} disabled={accessSending}><Mail size={16}/>{accessSending ? 'Enviando...' : 'Enviar pedido de autorização'}</Button>
+        {accessNotice && <p className="cloud-notice">{accessNotice}</p>}
+        {accessError && <p className="cloud-error">{accessError}</p>}
+      </section>
+      {authUser?.email?.toLowerCase() === ADMIN_EMAIL && <section className="panel form-panel">
+        <div className="section-heading"><div><span className="eyebrow">PAINEL EXCLUSIVO DO ADMINISTRADOR</span><h3>Pedidos de autorização</h3><p className="muted">Administrador: {ADMIN_EMAIL}</p></div><Button variant="secondary" onClick={() => void loadAccessRequests()} disabled={accessLoading}><RefreshCw size={15}/> Atualizar</Button></div>
+        {accessLoading ? <p className="muted">Carregando pedidos...</p> : accessRequests.length === 0 ? <p className="muted">Nenhum pedido recebido ainda.</p> : accessRequests.map(request => <div className="backup-history-item" key={request.id}><div className="backup-history-info"><strong>{request.full_name}</strong><small>{request.email} · {request.device}</small><small>{new Date(request.created_at).toLocaleString('pt-BR')} · {request.status === 'pending' ? 'Aguardando' : request.status === 'approved' ? 'Aprovado' : 'Recusado'}</small>{request.message && <small>{request.message}</small>}</div>{request.status === 'pending' && <div className="settings-actions"><Button onClick={() => void reviewAccessRequest(request.id,'approved')}>Aprovar</Button><Button variant="secondary" onClick={() => void reviewAccessRequest(request.id,'rejected')}>Recusar</Button></div>}</div>)}
+        {accessError && <p className="cloud-error">{accessError}</p>}
+      </section>}
       <section className="panel form-panel cloud-account-panel">
         <span className="eyebrow">CONTA E SINCRONIZAÇÃO</span>
         <div className="cloud-status-line"><Cloud size={21} /><div><h3>{authUser ? 'Conta conectada' : 'Acesse sua biblioteca em outros dispositivos'}</h3><p className="muted">{authUser?.email || 'Crie sua conta ou entre para ativar o backup em nuvem.'}</p></div></div>
