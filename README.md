@@ -17,6 +17,9 @@ Aplicativo pessoal para organizar mensagens, estudos bíblicos e a preparação 
 - Prévia de apresentação em slides.
 - Catálogo das seis traduções solicitadas (ARC, ARA, NVI, NBV, ACF e NVT), com seleção persistente da versão principal.
 - Leitor bíblico conectado à API aberta Midvash: lista de livros, navegação por capítulos, busca por referência, filtro de palavras no capítulo, comparação entre traduções abertas e favoritos.
+- Pesquisa textual em toda a Bíblia usando a edição Bíblia Livre (BLIVRE), identificada como domínio público no catálogo de origem; os resultados mostram livro, capítulo e versículo e podem iniciar um estudo temático.
+- Biblioteca de estudos bíblicos organizada por tema, referência e método, com edição, busca e conversão de estudo em esboço de pregação.
+- Assistente de estudo: prepara um roteiro de pesquisa para copiar no ChatGPT; a resposta pode ser colada no estudo e guardada no dispositivo.
 - Traduções abertas identificadas no leitor: Bíblia Livre (Almeida 1819), Open Nova Bíblia Viva (ONBV), Bíblia Nova Versão de Acesso Livre (NVA) e Bíblia Portuguesa Mundial (BPM). A atribuição/licença retornada pelo provedor é exibida junto ao texto.
 - Cache local dos livros e capítulos já consultados para leitura offline posterior.
 - Caderno pessoal de referências bíblicas, identificando a tradução associada a cada anotação.
@@ -38,7 +41,8 @@ https://ademirrosa.github.io/Aplicativo-Pregador-Completo/
 - Sincronização em nuvem entre dispositivos.
 - Projeção sincronizada por QR Code/código de pareamento.
 - Integração autorizada das edições exatas ARC, ARA, NVI, NBV, ACF e NVT. O leitor não substitui essas edições por traduções livres; cada uma será ativada após confirmação de licença e fonte autorizada.
-- Pesquisa textual em toda a Bíblia, além do filtro por capítulo já disponível.
+- Integração autorizada das edições exatas ARC, ARA, NVI, NBV, ACF e NVT. O leitor não substitui essas edições por traduções livres; cada uma será ativada após confirmação de licença e fonte autorizada.
+- Integração direta com API de IA dentro do aplicativo, após configurar um serviço de backend seguro; a versão atual prepara o prompt e abre o ChatGPT, sem armazenar chaves de API.
 - Assistente para estruturar apresentações.
 - Importação e exportação de apresentações.
 
@@ -53,4 +57,4 @@ Para compilar o APK:
 
 ## Privacidade
 
-Na versão PWA inicial, mensagens, agenda, anotações e referências ficam armazenadas localmente no navegador do dispositivo. Faça backups periódicos em **Configurações**. A sincronização em nuvem será implementada em uma etapa posterior.
+Na versão PWA inicial, mensagens, agenda, anotações, estudos e referências ficam armazenados localmente no navegador do dispositivo. A pesquisa bíblica envia o termo digitado ao serviço público ABíbliaDigital para consultar a versão BLIVRE. O assistente de estudo abre o ChatGPT em outra aba e copia o roteiro preparado; a resposta só é guardada no Meu Púlpito quando o usuário a cola e salva. Faça backups periódicos em **Configurações**. A sincronização em nuvem será implementada em uma etapa posterior.
