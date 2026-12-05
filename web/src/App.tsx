@@ -17,7 +17,7 @@ type Message = {
 };
 type AgendaEvent = { id: string; title: string; date: string; time: string; place: string; messageId: string };
 type Note = { id: string; title: string; content: string; updatedAt: string };
-type SavedVerse = { id: string; reference: string; text: string; note: string; version?: string };
+type SavedVerse = { id: string; reference: string; text: string; note: string; version?: string; category?: string };
 type BibleBook = { name: Record<string, string>; slug: Record<string, string>; abbrev: Record<string, string>; chapters: number; testament: 'old' | 'new' };
 type BiblePassageData = { version: string; book: string; bookName: string; chapter: number; verse: number; verseEnd: number; text: string; verses?: string[] };
 type BiblePassageMeta = { reference?: string; copyright?: string; shortName?: string; versionNotice?: { requested: string; served: string; message: string } };
@@ -148,6 +148,7 @@ export default function App() {
   const [events, setEvents] = useState<AgendaEvent[]>(() => loadData(KEYS.events, []));
   const [notes, setNotes] = useState<Note[]>(() => loadData(KEYS.notes, []));
   const [verses, setVerses] = useState<SavedVerse[]>(() => loadData(KEYS.verses, []));
+  const [notebookCategoryFilter, setNotebookCategoryFilter] = useState('Todas');
   const [selectedBibleVersion, setSelectedBibleVersion] = useState<string>(() => localStorage.getItem(BIBLE_VERSION_KEY) || 'ARC');
   const [readerVersion, setReaderVersion] = useState<string>(() => loadData('meu-pulpito-reader-version-v1', 'almeida-livre'));
   const [onbvData, setOnbvData] = useState<LocalBibleData | null>(null);
@@ -974,7 +975,7 @@ export default function App() {
       window.alert('Esta passagem já está no seu Caderno pessoal.');
       return;
     }
-    setVerses(current => [{ id: makeId(), reference, text, note: '', version }, ...current]);
+    setVerses(current => [{ id: makeId(), reference, text, note: '', version, category: 'Geral' }, ...current]);
     window.alert('Passagem salva no Caderno pessoal.');
   }
   async function copyBibleVerse(reference: string, text: string, versionName: string) {
@@ -1311,7 +1312,7 @@ export default function App() {
 
   function addVerse() {
     if (!verseRef.trim() || !verseText.trim()) return;
-    setVerses(current => [{ id: makeId(), reference: verseRef.trim(), text: verseText.trim(), note: verseNote.trim(), version: selectedBibleVersion }, ...current]);
+    setVerses(current => [{ id: makeId(), reference: verseRef.trim(), text: verseText.trim(), note: verseNote.trim(), version: selectedBibleVersion, category: 'Geral' }, ...current]);
     setVerseRef(''); setVerseText(''); setVerseNote('');
   }
 
@@ -1648,9 +1649,20 @@ export default function App() {
 
       <section className="panel">
         <div className="section-heading"><div><span className="eyebrow">REFERÊNCIAS GUARDADAS</span><h3>Caderno pessoal</h3></div><span className="count-pill">{verses.length}</span></div>
-        {verses.length === 0 ? <EmptyState icon={<BookMarked />} title="Nenhuma referência salva" text="Suas passagens e observações pessoais aparecerão aqui." /> : verses.map(item => <article className="verse-card" key={item.id}>
+        <label className="field-label">Filtrar por tema
+          <select value={notebookCategoryFilter} onChange={e => setNotebookCategoryFilter(e.target.value)}>
+            <option>Todas</option>
+            {['Geral', 'Fé', 'Oração', 'Salvação', 'Amor', 'Família', 'Perdão', 'Esperança', 'Vida cristã', 'Pregações'].map(category => <option key={category}>{category}</option>)}
+          </select>
+        </label>
+        {verses.length === 0 ? <EmptyState icon={<BookMarked />} title="Nenhuma referência salva" text="Suas passagens e observações pessoais aparecerão aqui." /> : verses.filter(item => notebookCategoryFilter === 'Todas' || (item.category || 'Geral') === notebookCategoryFilter).map(item => <article className="verse-card" key={item.id}>
           <div className="verse-card-head"><strong>{item.reference}</strong><div className="verse-card-actions"><span className="category-pill">{item.version || 'Versão não informada'}</span><button className="icon-button danger-icon" onClick={() => setVerses(current => current.filter(v => v.id !== item.id))} aria-label="Excluir referência"><Trash2 size={16} /></button></div></div>
           <p>{item.text}</p>
+          <label className="field-label">Tema ou categoria
+            <select value={item.category || 'Geral'} onChange={e => setVerses(current => current.map(v => v.id === item.id ? { ...v, category: e.target.value } : v))}>
+              {['Geral', 'Fé', 'Oração', 'Salvação', 'Amor', 'Família', 'Perdão', 'Esperança', 'Vida cristã', 'Pregações'].map(category => <option key={category}>{category}</option>)}
+            </select>
+          </label>
           <label className="field-label notebook-note-label">Minha observação
             <textarea rows={2} value={item.note} onChange={e => setVerses(current => current.map(v => v.id === item.id ? { ...v, note: e.target.value } : v))} placeholder="Adicione uma reflexão ou aplicação pessoal..." />
           </label>
