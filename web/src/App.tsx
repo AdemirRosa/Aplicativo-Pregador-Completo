@@ -710,7 +710,7 @@ export default function App() {
       })
       .finally(() => { if (!controller.signal.aborted) setCompareLoading(false); });
     return () => controller.abort();
-  }, [page, compareEnabled, booksLoaded, compareVersion, readerVersion, selectedBookSlug, selectedChapter, onbvData, onbvError, jfaalData, jfaalError, ntbbrData, ntbbrError, bibleBooks]);
+  }, [page, compareEnabled, booksLoaded, compareVersion, readerVersion, selectedBookSlug, selectedChapter, onbvData, onbvError, jfaalData, jfaalError, ntbbrData, ntbbrError, bpmData, bpmError, blptData, blptError, bibleBooks]);
 
   useEffect(() => {
     if (!timerRunning) return;
