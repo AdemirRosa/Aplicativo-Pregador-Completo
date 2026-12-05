@@ -39,12 +39,48 @@ const OPEN_BIBLE_VERSIONS = [
 ] as const;
 const BIBLE_VERSION_KEY = 'meu-pulpito-bible-version-v1';
 const BIBLE_VERSIONS = [
-  { id: 'ARC', name: 'Almeida Revista e Corrigida', owner: 'Sociedade Bíblica do Brasil', access: 'A API.Bible lista esta tradução sob licença padrão. É necessário contratar/aceitar a licença aplicável antes de exibir o texto.', status: 'Licença padrão necessária' },
-  { id: 'ARA', name: 'Almeida Revista e Atualizada', owner: 'Sociedade Bíblica do Brasil', access: 'A API.Bible lista esta tradução sob licença padrão. É necessário contratar/aceitar a licença aplicável antes de exibir o texto.', status: 'Licença padrão necessária' },
-  { id: 'NVI', name: 'Nova Versão Internacional', owner: 'Biblica, Inc.', access: 'A API.Bible indica licença exclusiva para a NVI em português. A autorização deve ser negociada diretamente com a Biblica.', status: 'Autorização específica necessária' },
-  { id: 'NBV', name: 'Nova Bíblia Viva', owner: 'Direitos da edição a confirmar', access: 'Existe uma edição aberta chamada Biblica® Open Nova Bíblia Viva (ONBV). Ela não deve ser tratada automaticamente como idêntica à edição NBV solicitada; precisamos confirmar a edição e os termos antes de ativá-la.', status: 'Confirmar edição e licença' },
-  { id: 'ACF', name: 'Almeida Corrigida Fiel', owner: 'Sociedade Bíblica Trinitariana do Brasil', access: 'Ainda precisamos confirmar uma fonte de texto e a autorização de uso desta edição no aplicativo.', status: 'Fonte e autorização a confirmar' },
-  { id: 'NVT', name: 'Nova Versão Transformadora', owner: 'Tyndale House Publishers / Editora Mundo Cristão', access: 'A API.Bible lista esta tradução sob licença padrão. É necessário contratar/aceitar a licença aplicável antes de exibir o texto.', status: 'Licença padrão necessária' }
+  {
+    id: 'ARC', name: 'Almeida Revista e Corrigida', owner: 'Sociedade Bíblica do Brasil',
+    status: 'Licença de uso integral necessária',
+    access: 'A API.Bible cataloga edições ARC da SBB sob licença Standard. A integração depende de um plano e de acesso autorizados, além da confirmação da edição exata (por exemplo, ARC 1995/2009 ou ARC 1969).',
+    permissionUrl: 'https://www.api.bible/bibles', permissionLabel: 'Consultar licenças na API.Bible',
+    contactUrl: 'https://www.sbb.org.br/fale-conosco', contactLabel: 'Falar com a SBB'
+  },
+  {
+    id: 'ARA', name: 'Almeida Revista e Atualizada', owner: 'Sociedade Bíblica do Brasil',
+    status: 'Licença de uso integral necessária',
+    access: 'A API.Bible cataloga a ARA da SBB sob licença Standard. A integração depende de um plano e de acesso autorizados; o texto completo não será copiado de repositórios de terceiros.',
+    permissionUrl: 'https://www.api.bible/bibles', permissionLabel: 'Consultar licenças na API.Bible',
+    contactUrl: 'https://www.sbb.org.br/fale-conosco', contactLabel: 'Falar com a SBB'
+  },
+  {
+    id: 'NVI', name: 'Nova Versão Internacional', owner: 'Biblica, Inc.',
+    status: 'Autorização específica da Biblica',
+    access: 'A NVI é protegida. A Biblica informa que licenças para a Bíblia completa ou Novo Testamento são concedidas a entidades legais registradas; precisamos confirmar a elegibilidade do projeto pessoal antes de integrar.',
+    permissionUrl: 'https://www.biblica.com/permission-request-form/', permissionLabel: 'Solicitar autorização à Biblica',
+    contactUrl: 'https://www.biblica.com/permissions/', contactLabel: 'Ver regras de licenciamento'
+  },
+  {
+    id: 'NBV', name: 'Nova Bíblia Viva', owner: 'Biblica, Inc.',
+    status: 'Confirmar a edição NBV solicitada',
+    access: 'A edição original NBV é protegida. Existe a edição identificada oficialmente como Biblica® Open Nova Bíblia Viva (ONBV), sob CC BY-SA 4.0, já oferecida separadamente no leitor. Não vamos renomear ONBV como NBV sem confirmação de que corresponde exatamente à edição desejada.',
+    permissionUrl: 'https://ebible.org/details.php?id=poronbv', permissionLabel: 'Ver licença da edição aberta ONBV',
+    contactUrl: 'https://www.biblica.com/permission-request-form/', contactLabel: 'Consultar a Biblica sobre a NBV'
+  },
+  {
+    id: 'ACF', name: 'Almeida Corrigida Fiel', owner: 'Sociedade Bíblica Trinitariana do Brasil',
+    status: 'Autorização para texto integral necessária',
+    access: 'A SBTB permite citações de até 1.100 versículos, desde que não formem um livro completo nem 50% ou mais da obra em que aparecem. Um leitor com a Bíblia completa exige autorização escrita específica.',
+    permissionUrl: 'https://biblias.com.br/direitos-autorais', permissionLabel: 'Consultar direitos da ACF',
+    contactUrl: 'mailto:direitos.autorais@biblias.com.br', contactLabel: 'Enviar pedido à SBTB'
+  },
+  {
+    id: 'NVT', name: 'Nova Versão Transformadora', owner: 'Editora Mundo Cristão / Tyndale',
+    status: 'Licença de uso integral necessária',
+    access: 'A NVT é protegida. A editora permite citações de até 500 versículos sem autorização escrita, sob condições que excluem um livro completo ou 25% ou mais da obra. A API.Bible também cataloga a NVT sob licença Standard, sujeita ao plano e aos termos aplicáveis.',
+    permissionUrl: 'https://www.api.bible/bibles', permissionLabel: 'Consultar licenças na API.Bible',
+    contactUrl: 'https://www.mundocristao.com.br/contato/', contactLabel: 'Falar com a Mundo Cristão'
+  }
 ] as const;
 const makeId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const today = () => new Date().toISOString().slice(0, 10);
@@ -886,14 +922,25 @@ export default function App() {
       </section>
 
       <section className="panel form-panel">
-        <span className="eyebrow">SUAS TRADUÇÕES ESCOLHIDAS</span><h3>Versões que queremos integrar</h3>
+        <span className="eyebrow">SUAS SEIS TRADUÇÕES ESCOLHIDAS</span><h3>Situação de integração e licenças</h3>
+        <p className="muted">O leitor só ativa uma edição quando sua fonte e sua licença autorizam o uso. As opções abaixo mostram exatamente o que falta para cada versão; nenhuma tradução diferente será apresentada com o nome de uma das seis escolhidas.</p>
         <div className="bible-version-grid">
-          {BIBLE_VERSIONS.map(version => <div key={version.id} className="bible-version-card">
-            <span className="bible-version-code">{version.id}</span><strong>{version.name}</strong><small>{version.status}</small>
-          </div>)}
+          {BIBLE_VERSIONS.map(version => <article key={version.id} className="bible-version-card">
+            <span className="bible-version-code">{version.id}</span><strong>{version.name}</strong><small className="bible-version-owner">{version.owner}</small>
+            <span className="bible-version-status">{version.status}</span>
+            <p>{version.access}</p>
+            <div className="bible-version-links">
+              <a href={version.permissionUrl} target="_blank" rel="noreferrer">{version.permissionLabel} <ChevronRight size={13} /></a>
+              <a href={version.contactUrl} target="_blank" rel="noreferrer">{version.contactLabel} <ChevronRight size={13} /></a>
+            </div>
+          </article>)}
         </div>
-        <p className="muted">O leitor acima usa somente traduções abertas identificadas pelo próprio provedor. Ele não troca ARC, ARA, NVI, NBV, ACF ou NVT por outra versão sem avisar. As versões protegidas serão conectadas após a liberação dos direitos de uso.</p>
-        <a className="bible-source-link" href="https://api.midvash.com/pt-br" target="_blank" rel="noreferrer">Ver informações da fonte bíblica aberta <ChevronRight size={15} /></a>
+        <div className="bible-license-note">
+          <div className="bible-license-top"><strong>Por que ainda não aparecem no seletor de leitura?</strong><span>Proteção de direitos autorais</span></div>
+          <p>ARC, ARA, NVI, NBV, ACF e NVT não são seis arquivos livres para copiar e hospedar. Para mostrar o texto integral, o Meu Púlpito precisa de licença ou de um serviço autorizado para cada edição. A edição aberta ONBV continua disponível no seletor com seu nome e licença próprios.</p>
+          <small>Quando houver autorização e credenciais de acesso, a integração será feita por um serviço seguro no servidor, sem expor chaves privadas no aplicativo.</small>
+        </div>
+        <a className="bible-source-link" href="https://api.midvash.com/pt-br" target="_blank" rel="noreferrer">Ver traduções abertas disponíveis para leitura enquanto isso <ChevronRight size={15} /></a>
       </section>
 
       <section className="panel form-panel">
