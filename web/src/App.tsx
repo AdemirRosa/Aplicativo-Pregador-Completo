@@ -4,7 +4,7 @@ import {
   ArrowLeft, BookMarked, BookOpen, CalendarDays, CheckCircle2, ChevronLeft,
   ChevronRight, Clock3, Download, FileText, Home, Library, Lightbulb,
   MonitorPlay, NotebookPen, Pause, Play, Plus, Presentation, RotateCcw,
-  Search, Settings, Trash2, Upload, X
+  Search, Settings, Trash2, Upload, X, Star, Copy
 } from 'lucide-react';
 
 type Page = 'home' | 'messages' | 'editor' | 'bible' | 'agenda' | 'notes' | 'settings' | 'preach' | 'slides';
@@ -16,8 +16,19 @@ type Message = {
 type AgendaEvent = { id: string; title: string; date: string; time: string; place: string; messageId: string };
 type Note = { id: string; title: string; content: string; updatedAt: string };
 type SavedVerse = { id: string; reference: string; text: string; note: string; version?: string };
+type BibleBook = { name: Record<string, string>; slug: Record<string, string>; abbrev: Record<string, string>; chapters: number; testament: 'old' | 'new' };
+type BiblePassageData = { version: string; book: string; bookName: string; chapter: number; verse: number; verseEnd: number; text: string; verses?: string[] };
+type BiblePassageMeta = { reference?: string; copyright?: string; shortName?: string; versionNotice?: { requested: string; served: string; message: string } };
+type BibleFavorite = { id: string; reference: string; text: string; version: string; versionName: string; copyright: string };
 
-const KEYS = { messages: 'meu-pulpito-messages-v1', events: 'meu-pulpito-events-v1', notes: 'meu-pulpito-notes-v1', verses: 'meu-pulpito-verses-v1' };
+const KEYS = { messages: 'meu-pulpito-messages-v1', events: 'meu-pulpito-events-v1', notes: 'meu-pulpito-notes-v1', verses: 'meu-pulpito-verses-v1', favorites: 'meu-pulpito-bible-favorites-v1' };
+const BIBLE_API = 'https://api.midvash.com/v1';
+const OPEN_BIBLE_VERSIONS = [
+  { id: 'almeida-livre', label: 'Bíblia Livre (Almeida 1819)', short: 'BL', license: 'CC BY 4.0' },
+  { id: 'onbv', label: 'Open Nova Bíblia Viva', short: 'ONBV', license: 'CC BY-SA 4.0' },
+  { id: 'nva', label: 'Bíblia Nova Versão de Acesso Livre', short: 'NVA', license: 'CC BY-SA 4.0' },
+  { id: 'bpm', label: 'Bíblia Portuguesa Mundial', short: 'BPM', license: 'Domínio público' }
+] as const;
 const BIBLE_VERSION_KEY = 'meu-pulpito-bible-version-v1';
 const BIBLE_VERSIONS = [
   { id: 'ARC', name: 'Almeida Revista e Corrigida', owner: 'Sociedade Bíblica do Brasil', access: 'A API.Bible lista esta tradução sob licença padrão. É necessário contratar/aceitar a licença aplicável antes de exibir o texto.', status: 'Licença padrão necessária' },
@@ -64,6 +75,29 @@ export default function App() {
   const [notes, setNotes] = useState<Note[]>(() => loadData(KEYS.notes, []));
   const [verses, setVerses] = useState<SavedVerse[]>(() => loadData(KEYS.verses, []));
   const [selectedBibleVersion, setSelectedBibleVersion] = useState<string>(() => localStorage.getItem(BIBLE_VERSION_KEY) || 'ARC');
+  const [readerVersion, setReaderVersion] = useState<string>(() => loadData('meu-pulpito-reader-version-v1', 'almeida-livre'));
+  const [bibleBooks, setBibleBooks] = useState<BibleBook[]>([]);
+  const [booksLoaded, setBooksLoaded] = useState(false);
+  const [booksLoading, setBooksLoading] = useState(false);
+  const [booksError, setBooksError] = useState('');
+  const [selectedBookSlug, setSelectedBookSlug] = useState('genesis');
+  const [selectedChapter, setSelectedChapter] = useState(1);
+  const [chapterData, setChapterData] = useState<BiblePassageData | null>(null);
+  const [chapterMeta, setChapterMeta] = useState<BiblePassageMeta | null>(null);
+  const [chapterLoading, setChapterLoading] = useState(false);
+  const [chapterError, setChapterError] = useState('');
+  const [chapterSearch, setChapterSearch] = useState('');
+  const [referenceInput, setReferenceInput] = useState('');
+  const [referenceError, setReferenceError] = useState('');
+  const [focusVerseStart, setFocusVerseStart] = useState<number | null>(null);
+  const [focusVerseEnd, setFocusVerseEnd] = useState<number | null>(null);
+  const [compareEnabled, setCompareEnabled] = useState(false);
+  const [compareVersion, setCompareVersion] = useState('onbv');
+  const [compareData, setCompareData] = useState<BiblePassageData | null>(null);
+  const [compareMeta, setCompareMeta] = useState<BiblePassageMeta | null>(null);
+  const [compareLoading, setCompareLoading] = useState(false);
+  const [compareError, setCompareError] = useState('');
+  const [favoriteVerses, setFavoriteVerses] = useState<BibleFavorite[]>(() => loadData(KEYS.favorites, []));
   const [draft, setDraft] = useState<Message | null>(null);
   const [activeMessageId, setActiveMessageId] = useState('');
   const [search, setSearch] = useState('');
@@ -88,6 +122,90 @@ export default function App() {
   useEffect(() => { localStorage.setItem(KEYS.notes, JSON.stringify(notes)); }, [notes]);
   useEffect(() => { localStorage.setItem(KEYS.verses, JSON.stringify(verses)); }, [verses]);
   useEffect(() => { localStorage.setItem(BIBLE_VERSION_KEY, selectedBibleVersion); }, [selectedBibleVersion]);
+  useEffect(() => { localStorage.setItem('meu-pulpito-reader-version-v1', JSON.stringify(readerVersion)); }, [readerVersion]);
+  useEffect(() => { localStorage.setItem(KEYS.favorites, JSON.stringify(favoriteVerses)); }, [favoriteVerses]);
+  useEffect(() => {
+    if (page !== 'bible' || booksLoaded) return;
+    const controller = new AbortController();
+    setBooksLoading(true);
+    setBooksError('');
+    fetch(BIBLE_API + '/books', { signal: controller.signal })
+      .then(async response => {
+        if (!response.ok) throw new Error('Não foi possível carregar a lista de livros.');
+        return response.json();
+      })
+      .then(payload => {
+        const books = Array.isArray(payload.data) ? payload.data as BibleBook[] : [];
+        setBibleBooks(books);
+        const genesis = books.find(book => book.slug.en === 'genesis') ?? books[0];
+        if (genesis) setSelectedBookSlug(genesis.slug.en || genesis.slug['pt-br']);
+      })
+      .catch(error => {
+        if (error.name !== 'AbortError') setBooksError('Não foi possível conectar à biblioteca bíblica. Verifique sua internet e tente novamente.');
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) { setBooksLoading(false); setBooksLoaded(true); }
+      });
+    return () => controller.abort();
+  }, [page, booksLoaded]);
+
+  useEffect(() => {
+    if (page !== 'bible' || !booksLoaded || !selectedBookSlug) return;
+    const controller = new AbortController();
+    setChapterLoading(true);
+    setChapterError('');
+    setChapterData(null);
+    setChapterMeta(null);
+    const url = BIBLE_API + '/' + encodeURIComponent(readerVersion) + '/' + encodeURIComponent(selectedBookSlug) + '/' + selectedChapter + '?locale=pt-br';
+    fetch(url, { signal: controller.signal })
+      .then(async response => {
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload?.error?.message || 'Não foi possível carregar este capítulo.');
+        return payload;
+      })
+      .then(payload => {
+        setChapterData(payload.data as BiblePassageData);
+        setChapterMeta(payload.meta ?? null);
+      })
+      .catch(error => {
+        if (error.name !== 'AbortError') setChapterError(error.message || 'Erro ao carregar o capítulo.');
+      })
+      .finally(() => { if (!controller.signal.aborted) setChapterLoading(false); });
+    return () => controller.abort();
+  }, [page, booksLoaded, readerVersion, selectedBookSlug, selectedChapter]);
+
+  useEffect(() => {
+    if (page !== 'bible' || !compareEnabled || !booksLoaded || !selectedBookSlug) {
+      setCompareData(null);
+      setCompareMeta(null);
+      return;
+    }
+    if (compareVersion === readerVersion) {
+      setCompareError('Escolha uma tradução diferente da principal.');
+      setCompareData(null);
+      return;
+    }
+    const controller = new AbortController();
+    setCompareLoading(true);
+    setCompareError('');
+    const url = BIBLE_API + '/' + encodeURIComponent(compareVersion) + '/' + encodeURIComponent(selectedBookSlug) + '/' + selectedChapter + '?locale=pt-br';
+    fetch(url, { signal: controller.signal })
+      .then(async response => {
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload?.error?.message || 'Não foi possível carregar a segunda tradução.');
+        return payload;
+      })
+      .then(payload => {
+        setCompareData(payload.data as BiblePassageData);
+        setCompareMeta(payload.meta ?? null);
+      })
+      .catch(error => {
+        if (error.name !== 'AbortError') setCompareError(error.message || 'Erro ao comparar as traduções.');
+      })
+      .finally(() => { if (!controller.signal.aborted) setCompareLoading(false); });
+    return () => controller.abort();
+  }, [page, compareEnabled, booksLoaded, compareVersion, readerVersion, selectedBookSlug, selectedChapter]);
+
   useEffect(() => {
     if (!timerRunning) return;
     const timer = window.setInterval(() => {
@@ -106,6 +224,14 @@ export default function App() {
   }).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)), [messages, search]);
   const upcomingEvents = useMemo(() => [...events].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)), [events]);
   const selectedBibleInfo = BIBLE_VERSIONS.find(version => version.id === selectedBibleVersion) ?? BIBLE_VERSIONS[0];
+  const selectedBook = bibleBooks.find(book => book.slug.en === selectedBookSlug || book.slug['pt-br'] === selectedBookSlug) ?? null;
+  const chapterVerseItems = useMemo(() => {
+    const all = chapterData?.verses ?? [];
+    const firstVerse = chapterData?.verse ?? 1;
+    const query = chapterSearch.trim().toLocaleLowerCase('pt-BR');
+    return all.map((text, index) => ({ number: firstVerse + index, text }))
+      .filter(item => !query || item.text.toLocaleLowerCase('pt-BR').includes(query));
+  }, [chapterData, chapterSearch]);
   const pageTitle: Record<Page, string> = {
     home: 'Painel inicial', messages: 'Minhas mensagens', editor: draft?.id && messages.some(m => m.id === draft.id) ? 'Editar mensagem' : 'Nova mensagem',
     bible: 'Bíblia e referências', agenda: 'Agenda de pregações', notes: 'Minhas anotações', settings: 'Configurações',
@@ -138,7 +264,7 @@ export default function App() {
   function beginSlides(id: string) { setActiveMessageId(id); setSlideIndex(0); setPage('slides'); }
   function resetTimer(nextDuration = duration) { setTimerRunning(false); setDuration(nextDuration); setSecondsLeft(nextDuration * 60); }
   function exportBackup() {
-    const data = { app: 'Meu Púlpito', version: 1, exportedAt: new Date().toISOString(), messages, events, notes, verses };
+    const data = { app: 'Meu Púlpito', version: 1, exportedAt: new Date().toISOString(), messages, events, notes, verses, favoriteVerses };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a'); link.href = url; link.download = 'meu-pulpito-backup.json'; link.click();
@@ -150,7 +276,7 @@ export default function App() {
       const data = JSON.parse(await file.text());
       if (!Array.isArray(data.messages)) throw new Error('Arquivo inválido');
       setMessages(data.messages); setEvents(Array.isArray(data.events) ? data.events : []);
-      setNotes(Array.isArray(data.notes) ? data.notes : []); setVerses(Array.isArray(data.verses) ? data.verses : []);
+      setNotes(Array.isArray(data.notes) ? data.notes : []); setVerses(Array.isArray(data.verses) ? data.verses : []); setFavoriteVerses(Array.isArray(data.favoriteVerses) ? data.favoriteVerses : []);
       window.alert('Backup restaurado com sucesso.');
     } catch { window.alert('Não foi possível ler esse backup.'); }
     event.target.value = '';
@@ -165,6 +291,62 @@ export default function App() {
     setNotes(current => [{ id: makeId(), title: noteTitle.trim() || 'Anotação sem título', content: noteContent, updatedAt: new Date().toISOString() }, ...current]);
     setNoteTitle(''); setNoteContent('');
   }
+  async function goToBibleReference(value = referenceInput) {
+    const query = value.trim();
+    if (!query) { setReferenceError('Digite uma referência, como João 3:16.'); return; }
+    setReferenceError('');
+    try {
+      const url = BIBLE_API + '/parse?q=' + encodeURIComponent(query) + '&version=' + encodeURIComponent(readerVersion) + '&locale=pt-br';
+      const response = await fetch(url);
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload?.error?.message || 'Referência não reconhecida.');
+      const parsed = payload.data;
+      const matchingBook = bibleBooks.find(book => book.slug.en === parsed.book_slug || book.slug['pt-br'] === parsed.book_slug);
+      if (!matchingBook) throw new Error('Não encontrei esse livro na lista bíblica.');
+      setSelectedBookSlug(matchingBook.slug.en || matchingBook.slug['pt-br']);
+      setSelectedChapter(parsed.chapter);
+      setFocusVerseStart(parsed.verse_start ?? null);
+      setFocusVerseEnd(parsed.verse_end ?? parsed.verse_start ?? null);
+      setReferenceInput(query);
+      setChapterSearch('');
+    } catch (error) {
+      setReferenceError(error instanceof Error ? error.message : 'Não foi possível localizar essa referência.');
+    }
+  }
+  function moveBibleChapter(delta: number) {
+    if (!selectedBook) return;
+    const nextChapter = selectedChapter + delta;
+    if (nextChapter >= 1 && nextChapter <= selectedBook.chapters) {
+      setSelectedChapter(nextChapter);
+      setFocusVerseStart(null);
+      setFocusVerseEnd(null);
+      return;
+    }
+    const index = bibleBooks.findIndex(book => book.slug.en === selectedBook.slug.en);
+    const nextBook = bibleBooks[index + delta];
+    if (!nextBook) return;
+    setSelectedBookSlug(nextBook.slug.en || nextBook.slug['pt-br']);
+    setSelectedChapter(delta > 0 ? 1 : nextBook.chapters);
+    setFocusVerseStart(null);
+    setFocusVerseEnd(null);
+  }
+  function isFavorite(reference: string, version: string) {
+    return favoriteVerses.some(item => item.reference === reference && item.version === version);
+  }
+  function toggleBibleFavorite(reference: string, text: string, version: string, versionName: string, copyright: string) {
+    const existing = favoriteVerses.find(item => item.reference === reference && item.version === version);
+    if (existing) setFavoriteVerses(current => current.filter(item => item.id !== existing.id));
+    else setFavoriteVerses(current => [{ id: makeId(), reference, text, version, versionName, copyright }, ...current]);
+  }
+  async function copyBibleVerse(reference: string, text: string, versionName: string) {
+    try {
+      await navigator.clipboard.writeText(reference + ' — ' + text + ' (' + versionName + ')');
+      window.alert('Versículo copiado.');
+    } catch {
+      window.alert('Não foi possível copiar automaticamente neste navegador.');
+    }
+  }
+
   function addVerse() {
     if (!verseRef.trim() || !verseText.trim()) return;
     setVerses(current => [{ id: makeId(), reference: verseRef.trim(), text: verseText.trim(), note: verseNote.trim(), version: selectedBibleVersion }, ...current]);
@@ -304,45 +486,134 @@ export default function App() {
   }
 
   function renderBible() {
+    const currentBookName = selectedBook?.name['pt-br'] || selectedBook?.name.en || chapterData?.bookName || 'Bíblia';
+    const actualVersion = chapterData?.version || readerVersion;
+    const actualVersionInfo = OPEN_BIBLE_VERSIONS.find(item => item.id === actualVersion);
+    const actualVersionName = actualVersionInfo?.label || actualVersion;
+    const visibleVerses = chapterVerseItems;
+    const compareVerses = compareData?.verses ?? [];
+    const chapterStart = chapterData?.verse ?? 1;
+
     return <div className="page-stack">
       <section className="welcome-strip">
         <div className="welcome-strip-icon"><BookOpen size={28} /></div>
-        <div><h3>Bíblia de estudo do Meu Púlpito</h3><p>Escolha sua tradução preferida e organize as referências usadas nos seus estudos e mensagens.</p></div>
+        <div><h3>Leitor bíblico do Meu Púlpito</h3><p>Abra livros e capítulos, pesquise referências, compare traduções abertas e guarde seus versículos favoritos.</p></div>
       </section>
+
+      <section className="panel bible-reader-panel">
+        <div className="section-heading">
+          <div><span className="eyebrow">LEITURA DAS ESCRITURAS</span><h3>Escolha sua passagem</h3></div>
+          <span className="reader-source-pill">Traduções de acesso aberto</span>
+        </div>
+        <div className="reader-controls-grid">
+          <label className="field-label">Tradução para leitura
+            <select value={readerVersion} onChange={e => { setReaderVersion(e.target.value); setFocusVerseStart(null); setFocusVerseEnd(null); }}>
+              {OPEN_BIBLE_VERSIONS.map(version => <option value={version.id} key={version.id}>{version.short} — {version.label}</option>)}
+            </select>
+          </label>
+          <label className="field-label">Livro
+            <select value={selectedBookSlug} disabled={!bibleBooks.length} onChange={e => { setSelectedBookSlug(e.target.value); setSelectedChapter(1); setFocusVerseStart(null); setFocusVerseEnd(null); }}>
+              {bibleBooks.map(book => <option value={book.slug.en || book.slug['pt-br']} key={book.slug.en}>{book.name['pt-br'] || book.name.en}</option>)}
+            </select>
+          </label>
+          <label className="field-label">Capítulo
+            <select value={selectedChapter} disabled={!selectedBook} onChange={e => { setSelectedChapter(Number(e.target.value)); setFocusVerseStart(null); setFocusVerseEnd(null); }}>
+              {Array.from({ length: selectedBook?.chapters || 1 }, (_, index) => <option value={index + 1} key={index + 1}>{index + 1}</option>)}
+            </select>
+          </label>
+        </div>
+        <div className="reader-reference-search">
+          <label className="field-label">Ir diretamente para uma referência
+            <input value={referenceInput} onChange={e => setReferenceInput(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') void goToBibleReference(); }} placeholder="Ex.: João 3:16 ou Salmos 23" />
+          </label>
+          <Button variant="secondary" onClick={() => void goToBibleReference()} disabled={!booksLoaded}><Search size={16} /> Localizar</Button>
+        </div>
+        {referenceError && <p className="reader-error">{referenceError}</p>}
+        <div className="reader-tools-row">
+          <div className="search-box reader-chapter-search"><Search size={17} /><input value={chapterSearch} onChange={e => setChapterSearch(e.target.value)} placeholder="Buscar palavra neste capítulo..." /></div>
+          <label className="compare-toggle"><input type="checkbox" checked={compareEnabled} onChange={e => setCompareEnabled(e.target.checked)} /> Comparar traduções</label>
+        </div>
+        {compareEnabled && <div className="compare-settings">
+          <label className="field-label">Comparar com
+            <select value={compareVersion} onChange={e => setCompareVersion(e.target.value)}>
+              {OPEN_BIBLE_VERSIONS.filter(version => version.id !== readerVersion).map(version => <option value={version.id} key={version.id}>{version.short} — {version.label}</option>)}
+            </select>
+          </label>
+          <p className="muted">A comparação mostra duas traduções de acesso aberto. As seis versões solicitadas anteriormente serão liberadas aqui quando as respectivas autorizações estiverem disponíveis.</p>
+        </div>}
+        {(booksLoading || chapterLoading) && <div className="reader-loading"><span className="loading-spinner" /> Carregando a passagem bíblica...</div>}
+        {booksError && <div className="reader-error-panel"><strong>Não foi possível abrir a Bíblia.</strong><p>{booksError}</p><Button variant="secondary" onClick={() => { setBooksLoaded(false); setBooksError(''); }}>Tentar novamente</Button></div>}
+        {chapterError && <div className="reader-error-panel"><strong>Não foi possível carregar este capítulo.</strong><p>{chapterError}</p><Button variant="secondary" onClick={() => { setSelectedChapter(value => value); }}>Tentar novamente</Button></div>}
+        {compareError && compareEnabled && <p className="reader-error">{compareError}</p>}
+        {compareLoading && compareEnabled && <div className="reader-loading"><span className="loading-spinner" /> Carregando a segunda tradução...</div>}
+        {chapterData && !chapterLoading && <div className="bible-reader-body">
+          <div className="reader-passage-heading">
+            <div><span className="eyebrow">{actualVersionInfo?.short || actualVersion.toUpperCase()}</span><h2>{chapterData.bookName} {chapterData.chapter}</h2></div>
+            <div className="reader-chapter-nav">
+              <Button variant="secondary" onClick={() => moveBibleChapter(-1)}><ChevronLeft size={15} /> Anterior</Button>
+              <Button variant="secondary" onClick={() => moveBibleChapter(1)}>Próximo <ChevronRight size={15} /></Button>
+            </div>
+          </div>
+          {chapterSearch && <p className="reader-result-count">{visibleVerses.length} versículo(s) encontrado(s) neste capítulo.</p>}
+          {compareEnabled && compareData ? <div className="bible-compare-heading"><span>{actualVersionInfo?.short || actualVersion.toUpperCase()}</span><span>{compareMeta?.shortName || compareVersion.toUpperCase()}</span></div> : null}
+          <div className={compareEnabled && compareData ? 'bible-compare-list' : 'bible-verses-list'}>
+            {visibleVerses.length === 0 ? <div className="empty-state"><strong>Nenhum versículo encontrado</strong><p>Tente outra palavra ou expressão neste capítulo.</p></div> :
+              visibleVerses.map(item => {
+                const reference = currentBookName + ' ' + chapterData.chapter + ':' + item.number;
+                const favored = isFavorite(reference, actualVersion);
+                const compareText = compareVerses[item.number - chapterStart] || '';
+                const focus = focusVerseStart !== null && item.number >= focusVerseStart && item.number <= (focusVerseEnd ?? focusVerseStart);
+                return <div className={compareEnabled && compareData ? 'bible-compare-row' : 'bible-verse-row'} key={item.number}>
+                  <div className={'bible-verse-main ' + (focus ? 'focused-verse' : '')}>
+                    <span className="bible-verse-number">{item.number}</span>
+                    <p>{item.text}</p>
+                    <div className="bible-verse-actions">
+                      <button className={'verse-action ' + (favored ? 'is-favorite' : '')} onClick={() => toggleBibleFavorite(reference, item.text, actualVersion, actualVersionName, chapterMeta?.copyright || '')} aria-label={favored ? 'Remover dos favoritos' : 'Adicionar aos favoritos'} title={favored ? 'Remover dos favoritos' : 'Favoritar versículo'}><Star size={15} fill={favored ? 'currentColor' : 'none'} /></button>
+                      <button className="verse-action" onClick={() => void copyBibleVerse(reference, item.text, actualVersionName)} aria-label="Copiar versículo" title="Copiar versículo"><Copy size={15} /></button>
+                    </div>
+                  </div>
+                  {compareEnabled && compareData && <div className="bible-compare-secondary"><span className="bible-verse-number">{item.number}</span><p>{compareText || 'Este versículo não está disponível na segunda tradução.'}</p></div>}
+                </div>;
+              })}
+          </div>
+          {chapterMeta?.copyright && <div className="bible-copyright"><strong>Crédito e licença da tradução</strong><p>{chapterMeta.copyright}</p></div>}
+          {chapterMeta?.versionNotice && <div className="reader-error">A fonte informou uma substituição de tradução: {chapterMeta.versionNotice.message}</div>}
+        </div>}
+      </section>
+
       <section className="panel form-panel">
-        <span className="eyebrow">SUAS TRADUÇÕES</span>
-        <h3>Versão bíblica principal</h3>
-        <label className="field-label">Escolha a tradução
-          <select value={selectedBibleVersion} onChange={e => setSelectedBibleVersion(e.target.value)}>
-            {BIBLE_VERSIONS.map(version => <option value={version.id} key={version.id}>{version.id} — {version.name}</option>)}
-          </select>
-        </label>
+        <span className="eyebrow">SUAS TRADUÇÕES ESCOLHIDAS</span><h3>Versões que queremos integrar</h3>
         <div className="bible-version-grid">
-          {BIBLE_VERSIONS.map(version => <button type="button" key={version.id} className={'bible-version-card ' + (selectedBibleVersion === version.id ? 'selected' : '')} onClick={() => setSelectedBibleVersion(version.id)}>
-            <span className="bible-version-code">{version.id}</span>
-            <strong>{version.name}</strong>
-            <small>{version.status}</small>
-          </button>)}
+          {BIBLE_VERSIONS.map(version => <div key={version.id} className="bible-version-card">
+            <span className="bible-version-code">{version.id}</span><strong>{version.name}</strong><small>{version.status}</small>
+          </div>)}
         </div>
-        <div className="bible-license-note">
-          <div className="bible-license-top"><strong>{selectedBibleInfo.id} · {selectedBibleInfo.name}</strong><span>{selectedBibleInfo.status}</span></div>
-          <p>{selectedBibleInfo.access}</p>
-          <small>Titular indicado / referência: {selectedBibleInfo.owner}</small>
-        </div>
-        <p className="muted">A escolha da versão já fica salva neste dispositivo. A leitura automática de capítulos completos será ligada depois que a fonte e as permissões de cada edição estiverem confirmadas. Não vamos usar cópias não autorizadas nem apresentar uma edição diferente como se fosse a mesma.</p>
-        <a className="bible-source-link" href="https://www.api.bible/bibles" target="_blank" rel="noreferrer">Consultar catálogo e licenças da API.Bible <ChevronRight size={15} /></a>
+        <p className="muted">O leitor acima usa somente traduções abertas identificadas pelo próprio provedor. Ele não troca ARC, ARA, NVI, NBV, ACF ou NVT por outra versão sem avisar. As versões protegidas serão conectadas após a liberação dos direitos de uso.</p>
+        <a className="bible-source-link" href="https://api.midvash.com/pt-br" target="_blank" rel="noreferrer">Ver informações da fonte bíblica aberta <ChevronRight size={15} /></a>
       </section>
+
       <section className="panel form-panel">
-        <span className="eyebrow">CADERNO DE ESTUDO</span><h3>Guardar uma referência bíblica</h3>
+        <span className="eyebrow">CADERNO DE ESTUDO</span><h3>Guardar uma referência pessoal</h3>
         <label className="field-label">Livro, capítulo e versículo<input value={verseRef} onChange={e => setVerseRef(e.target.value)} placeholder="Ex.: Salmos 23:1-6" /></label>
-        <label className="field-label">Texto bíblico na versão selecionada<textarea rows={4} value={verseText} onChange={e => setVerseText(e.target.value)} placeholder="Digite ou cole o trecho da sua Bíblia..." /></label>
+        <label className="field-label">Texto bíblico na versão selecionada<textarea rows={4} value={verseText} onChange={e => setVerseText(e.target.value)} placeholder="Digite ou cole um trecho da sua Bíblia..." /></label>
         <label className="field-label">Sua observação<textarea rows={2} value={verseNote} onChange={e => setVerseNote(e.target.value)} placeholder="O que chamou sua atenção nesta passagem?" /></label>
-        <div className="bible-save-meta"><span>Versão vinculada</span><strong>{selectedBibleVersion}</strong></div>
+        <div className="bible-save-meta"><span>Versão vinculada ao registro manual</span><strong>{selectedBibleVersion}</strong></div>
         <Button onClick={addVerse} disabled={!verseRef.trim() || !verseText.trim()}><Plus size={16} /> Salvar referência</Button>
       </section>
+
       <section className="panel">
-        <div className="section-heading"><div><span className="eyebrow">BIBLIOTECA PESSOAL</span><h3>Referências guardadas</h3></div><span className="count-pill">{verses.length}</span></div>
-        {verses.length === 0 ? <EmptyState icon={<BookMarked />} title="Nenhuma referência salva" text="Suas passagens favoritas e anotações aparecerão aqui." /> : verses.map(item => <article className="verse-card" key={item.id}>
+        <div className="section-heading"><div><span className="eyebrow">VERSÍCULOS MARCADOS</span><h3>Meus favoritos</h3></div><span className="count-pill">{favoriteVerses.length}</span></div>
+        {favoriteVerses.length === 0 ? <EmptyState icon={<Star />} title="Nenhum versículo favoritado" text="Toque na estrela ao lado de um versículo para guardá-lo aqui." /> : favoriteVerses.map(item => <article className="favorite-verse-card" key={item.id}>
+          <div className="favorite-verse-head"><strong>{item.reference}</strong><span className="category-pill">{item.versionName}</span></div>
+          <p>{item.text}</p>
+          <div className="favorite-verse-foot"><small>{item.version}</small><button className="text-link" onClick={() => { setReaderVersion(item.version); void goToBibleReference(item.reference); }}>Abrir no leitor <ChevronRight size={14} /></button><button className="icon-button danger-icon" onClick={() => setFavoriteVerses(current => current.filter(v => v.id !== item.id))} aria-label="Remover favorito"><Trash2 size={16} /></button></div>
+          {item.copyright && <small className="favorite-copyright">{item.copyright}</small>}
+        </article>)}
+      </section>
+
+      <section className="panel">
+        <div className="section-heading"><div><span className="eyebrow">REFERÊNCIAS GUARDADAS</span><h3>Caderno pessoal</h3></div><span className="count-pill">{verses.length}</span></div>
+        {verses.length === 0 ? <EmptyState icon={<BookMarked />} title="Nenhuma referência salva" text="Suas passagens e observações pessoais aparecerão aqui." /> : verses.map(item => <article className="verse-card" key={item.id}>
           <div className="verse-card-head"><strong>{item.reference}</strong><div className="verse-card-actions"><span className="category-pill">{item.version || 'Versão não informada'}</span><button className="icon-button danger-icon" onClick={() => setVerses(current => current.filter(v => v.id !== item.id))} aria-label="Excluir referência"><Trash2 size={16} /></button></div></div>
           <p>{item.text}</p>{item.note && <small>Minha observação: {item.note}</small>}
         </article>)}
