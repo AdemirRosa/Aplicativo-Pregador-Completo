@@ -12,7 +12,7 @@ import {
 type Page = 'home' | 'messages' | 'editor' | 'bible' | 'favorites' | 'artstudio' | 'studies' | 'agenda' | 'notes' | 'settings' | 'preach' | 'slides';
 type Topic = { id: string; title: string; verse: string; explanation: string; application: string; illustration: string };
 type Message = {
-  id: string; title: string; reference: string; date: string; category: string;
+  id: string; title: string; reference: string; date: string; category: string; folder?: string;
   introduction: string; topics: Topic[]; conclusion: string; notes: string; updatedAt: string;
 };
 type AgendaEvent = { id: string; title: string; date: string; time: string; place: string; messageId: string };
@@ -145,6 +145,9 @@ export default function App() {
   const [historyError, setHistoryError] = useState('');
   const [restoringBackupId, setRestoringBackupId] = useState<number | null>(null);
   const [messages, setMessages] = useState<Message[]>(() => loadData(KEYS.messages, []));
+  const [messageFolders, setMessageFolders] = useState<string[]>(() => loadData('meu-pulpito-message-folders-v1', ['Geral', 'Pregações', 'Estudos', 'Cultos especiais']));
+  const [activeMessageFolder, setActiveMessageFolder] = useState('Todas');
+  const [newMessageFolder, setNewMessageFolder] = useState('');
   const [events, setEvents] = useState<AgendaEvent[]>(() => loadData(KEYS.events, []));
   const [notes, setNotes] = useState<Note[]>(() => loadData(KEYS.notes, []));
   const [verses, setVerses] = useState<SavedVerse[]>(() => loadData(KEYS.verses, []));
@@ -252,6 +255,7 @@ export default function App() {
   const [verseNote, setVerseNote] = useState('');
 
   useEffect(() => { localStorage.setItem(KEYS.messages, JSON.stringify(messages)); }, [messages]);
+  useEffect(() => { localStorage.setItem('meu-pulpito-message-folders-v1', JSON.stringify(messageFolders)); }, [messageFolders]);
   useEffect(() => { localStorage.setItem(KEYS.events, JSON.stringify(events)); }, [events]);
   useEffect(() => { localStorage.setItem(KEYS.notes, JSON.stringify(notes)); }, [notes]);
   useEffect(() => { localStorage.setItem(KEYS.verses, JSON.stringify(verses)); }, [verses]);
@@ -760,9 +764,10 @@ export default function App() {
 
   const activeMessage = messages.find(item => item.id === activeMessageId) ?? null;
   const filteredMessages = useMemo(() => messages.filter(item => {
+    if (activeMessageFolder !== 'Todas' && (item.folder || 'Geral') !== activeMessageFolder) return false;
     const q = search.toLocaleLowerCase('pt-BR');
     return item.title.toLocaleLowerCase('pt-BR').includes(q) || item.reference.toLocaleLowerCase('pt-BR').includes(q);
-  }).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)), [messages, search]);
+  }).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)), [messages, search, activeMessageFolder]);
   const upcomingEvents = useMemo(() => [...events].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)), [events]);
   const filteredStudies = useMemo(() => savedStudies.filter(item => {
     const q = studySearch.trim().toLocaleLowerCase('pt-BR');
@@ -1375,9 +1380,18 @@ export default function App() {
   function renderMessages() {
     return <div className="page-stack">
       <div className="toolbar"><div className="search-box"><Search size={18} /><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar por título ou referência..." /></div><Button onClick={openNewMessage}><Plus size={17} /> Nova mensagem</Button></div>
+      <section className="panel">
+        <div className="section-heading"><div><span className="eyebrow">ORGANIZAÇÃO</span><h3>Pastas de pregações</h3></div></div>
+        <div className="form-row">
+          <label className="field-label">Mostrar pasta<select value={activeMessageFolder} onChange={e => setActiveMessageFolder(e.target.value)}><option>Todas</option>{messageFolders.map(folder => <option key={folder}>{folder}</option>)}</select></label>
+          <label className="field-label">Nova pasta<input value={newMessageFolder} onChange={e => setNewMessageFolder(e.target.value)} placeholder="Ex.: Casamento, Família..." /></label>
+          <div style={{display:'flex',alignItems:'end'}}><Button variant="secondary" onClick={() => { const name=newMessageFolder.trim(); if(name && !messageFolders.some(x=>x.toLowerCase()===name.toLowerCase())) { setMessageFolders(v=>[...v,name]); setNewMessageFolder(''); setActiveMessageFolder(name); } }} disabled={!newMessageFolder.trim()}><Plus size={15}/> Criar pasta</Button></div>
+        </div>
+      </section>
       {filteredMessages.length === 0 ? <EmptyState icon={<FileText />} title={search ? 'Nenhum resultado encontrado' : 'Ainda não há mensagens'} text={search ? 'Tente outro título ou referência bíblica.' : 'Crie uma mensagem para começar sua biblioteca pessoal.'} /> :
         <div className="message-grid">{filteredMessages.map(item => <article className="message-card" key={item.id}>
           <div className="message-card-top"><span className="category-pill">{item.category}</span><button className="icon-button danger-icon" onClick={() => deleteMessage(item.id)} aria-label="Excluir"><Trash2 size={17} /></button></div>
+          <label className="field-label">Pasta<select value={item.folder || 'Geral'} onChange={e => setMessages(current => current.map(m => m.id === item.id ? { ...m, folder: e.target.value } : m))}>{messageFolders.map(folder => <option key={folder}>{folder}</option>)}</select></label>
           <h3>{item.title}</h3><p className="message-reference">{item.reference || 'Sem referência bíblica'}</p>
           <p className="message-preview">{item.introduction || item.topics[0]?.explanation || 'Abra para continuar organizando esta mensagem.'}</p>
           <div className="message-card-footer"><small>Atualizada em {formatDate(item.date)}</small><div className="card-actions"><Button variant="secondary" onClick={() => openEditor(item)}>Editar</Button><Button onClick={() => beginPreaching(item.id)}><Play size={14} /> Pregar</Button></div></div>
