@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ChangeEvent, ReactNode } from 'react';
+import { User as SupabaseUser } from '@supabase/supabase-js';
+import { supabase } from './supabaseClient';
 import {
   ArrowLeft, BookMarked, BookOpen, CalendarDays, CheckCircle2, ChevronLeft,
   ChevronRight, Clock3, Download, FileText, Home, Library, Lightbulb,
   MonitorPlay, NotebookPen, Pause, Play, Plus, Presentation, RotateCcw,
-  Search, Settings, Trash2, Upload, X, Star, Copy, GraduationCap, Sparkles
+  Search, Settings, Trash2, Upload, X, Star, Copy, GraduationCap, Sparkles, Cloud, LogOut, Mail, LockKeyhole, RefreshCw
 } from 'lucide-react';
 
 type Page = 'home' | 'messages' | 'editor' | 'bible' | 'favorites' | 'artstudio' | 'studies' | 'agenda' | 'notes' | 'settings' | 'preach' | 'slides';
@@ -127,6 +129,16 @@ const navItems: { id: Page; label: string; icon: ReactNode }[] = [
 
 export default function App() {
   const [page, setPage] = useState<Page>('home');
+  const [authUser, setAuthUser] = useState<SupabaseUser | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [authBusy, setAuthBusy] = useState(false);
+  const [authEmail, setAuthEmail] = useState('');
+  const [authPassword, setAuthPassword] = useState('');
+  const [authNotice, setAuthNotice] = useState('');
+  const [authError, setAuthError] = useState('');
+  const [syncReady, setSyncReady] = useState(false);
+  const [cloudStatus, setCloudStatus] = useState('Entre na sua conta para ativar a sincronização.');
+  const [cloudError, setCloudError] = useState('');
   const [messages, setMessages] = useState<Message[]>(() => loadData(KEYS.messages, []));
   const [events, setEvents] = useState<AgendaEvent[]>(() => loadData(KEYS.events, []));
   const [notes, setNotes] = useState<Note[]>(() => loadData(KEYS.notes, []));
@@ -242,6 +254,93 @@ export default function App() {
   useEffect(() => { localStorage.setItem(KEYS.favorites, JSON.stringify(favoriteVerses)); }, [favoriteVerses]);
   useEffect(() => { localStorage.setItem('meu-pulpito-favorite-folders-v1', JSON.stringify(favoriteFolders)); }, [favoriteFolders]);
   useEffect(() => { localStorage.setItem(KEYS.studies, JSON.stringify(savedStudies)); }, [savedStudies]);
+  useEffect(() => {
+    let mounted = true;
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!mounted) return;
+      setAuthUser(session?.user ?? null);
+      setSyncReady(false);
+      setCloudError('');
+      setCloudStatus(session?.user ? 'Conectando sua biblioteca...' : 'Entre na sua conta para ativar a sincronização.');
+    });
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (!mounted) return;
+      if (error) setAuthError(error.message);
+      setAuthUser(data.session?.user ?? null);
+      setAuthLoading(false);
+    });
+    return () => { mounted = false; subscription.unsubscribe(); };
+  }, []);
+
+  useEffect(() => {
+    if (!authUser) { setSyncReady(false); return; }
+    let active = true;
+    async function loadCloudBackup() {
+      setCloudStatus('Buscando seus dados na nuvem...');
+      setCloudError('');
+      const { data, error } = await supabase
+        .from('user_backups')
+        .select('payload')
+        .eq('user_id', authUser!.id)
+        .maybeSingle();
+      if (!active) return;
+      if (error) {
+        setCloudError(error.message);
+        setCloudStatus('Não foi possível acessar a nuvem. Verifique a configuração do banco.');
+        return;
+      }
+      if (data?.payload && typeof data.payload === 'object') {
+        const cloud = data.payload as Record<string, unknown>;
+        if (Array.isArray(cloud.messages)) setMessages(cloud.messages as Message[]);
+        if (Array.isArray(cloud.events)) setEvents(cloud.events as AgendaEvent[]);
+        if (Array.isArray(cloud.notes)) setNotes(cloud.notes as Note[]);
+        if (Array.isArray(cloud.verses)) setVerses(cloud.verses as SavedVerse[]);
+        if (Array.isArray(cloud.favoriteVerses)) setFavoriteVerses(cloud.favoriteVerses as BibleFavorite[]);
+        if (Array.isArray(cloud.favoriteFolders) && cloud.favoriteFolders.length) setFavoriteFolders(cloud.favoriteFolders as string[]);
+        if (Array.isArray(cloud.studies)) setSavedStudies(cloud.studies as StudyRecord[]);
+        setCloudStatus('Biblioteca recuperada da nuvem.');
+      } else {
+        const initialPayload = {
+          messages, events, notes, verses, favoriteVerses, favoriteFolders, studies: savedStudies
+        };
+        const { error: saveError } = await supabase.from('user_backups').upsert(
+          { user_id: authUser!.id, payload: initialPayload },
+          { onConflict: 'user_id' }
+        );
+        if (!active) return;
+        if (saveError) {
+          setCloudError(saveError.message);
+          setCloudStatus('Não foi possível criar seu primeiro backup na nuvem.');
+          return;
+        }
+        setCloudStatus('Seus dados deste dispositivo foram enviados para a nuvem.');
+      }
+      if (active) setSyncReady(true);
+    }
+    void loadCloudBackup();
+    return () => { active = false; };
+  }, [authUser?.id]);
+
+  useEffect(() => {
+    if (!authUser || !syncReady) return;
+    const timer = window.setTimeout(async () => {
+      setCloudStatus('Sincronizando alterações...');
+      const payload = { messages, events, notes, verses, favoriteVerses, favoriteFolders, studies: savedStudies };
+      const { error } = await supabase.from('user_backups').upsert(
+        { user_id: authUser.id, payload },
+        { onConflict: 'user_id' }
+      );
+      if (error) {
+        setCloudError(error.message);
+        setCloudStatus('Falha na sincronização. Seus dados locais continuam guardados.');
+      } else {
+        setCloudError('');
+        setCloudStatus('Tudo sincronizado com a nuvem.');
+      }
+    }, 1200);
+    return () => window.clearTimeout(timer);
+  }, [authUser?.id, syncReady, messages, events, notes, verses, favoriteVerses, favoriteFolders, savedStudies]);
+
   useEffect(() => {
     const needsOnbv = page === 'bible' && (
       readerVersion === 'onbv' ||
@@ -628,6 +727,57 @@ export default function App() {
   }
   function beginSlides(id: string) { setActiveMessageId(id); setSlideIndex(0); setPage('slides'); }
   function resetTimer(nextDuration = duration) { setTimerRunning(false); setDuration(nextDuration); setSecondsLeft(nextDuration * 60); }
+
+  async function signUpWithEmail() {
+    if (!authEmail.trim() || authPassword.length < 8) {
+      setAuthError('Informe um e-mail válido e uma senha com pelo menos 8 caracteres.');
+      return;
+    }
+    setAuthBusy(true); setAuthError(''); setAuthNotice('');
+    const { data, error } = await supabase.auth.signUp({ email: authEmail.trim(), password: authPassword });
+    setAuthBusy(false);
+    if (error) { setAuthError(error.message); return; }
+    if (data.session) {
+      setAuthNotice('Conta criada! Sua biblioteca será sincronizada.');
+    } else {
+      setAuthNotice('Cadastro iniciado! Confira seu e-mail para confirmar a conta e depois entre no Meu Púlpito.');
+    }
+  }
+
+  async function signInWithEmail() {
+    if (!authEmail.trim() || !authPassword) {
+      setAuthError('Informe seu e-mail e sua senha.');
+      return;
+    }
+    setAuthBusy(true); setAuthError(''); setAuthNotice('');
+    const { error } = await supabase.auth.signInWithPassword({ email: authEmail.trim(), password: authPassword });
+    setAuthBusy(false);
+    if (error) setAuthError(error.message);
+    else setAuthNotice('Login realizado. Preparando sua biblioteca...');
+  }
+
+  async function sendPasswordReset() {
+    if (!authEmail.trim()) {
+      setAuthError('Digite seu e-mail para receber o link de recuperação.');
+      return;
+    }
+    setAuthBusy(true); setAuthError(''); setAuthNotice('');
+    const { error } = await supabase.auth.resetPasswordForEmail(authEmail.trim(), {
+      redirectTo: window.location.origin + window.location.pathname
+    });
+    setAuthBusy(false);
+    if (error) setAuthError(error.message);
+    else setAuthNotice('Se o endereço estiver cadastrado, você receberá um e-mail com as instruções de recuperação.');
+  }
+
+  async function signOutCloud() {
+    setAuthBusy(true);
+    const { error } = await supabase.auth.signOut();
+    setAuthBusy(false);
+    if (error) setAuthError(error.message);
+    else { setAuthNotice('Você saiu da conta. Seus dados locais permanecem neste dispositivo.'); setSyncReady(false); }
+  }
+
   function exportBackup() {
     const data = { app: 'Meu Púlpito', version: 1, exportedAt: new Date().toISOString(), messages, events, notes, verses, favoriteVerses, favoriteFolders, studies: savedStudies };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
@@ -1832,7 +1982,24 @@ export default function App() {
 
   function renderSettings() {
     return <div className="page-stack">
-      <section className="welcome-strip"><div className="welcome-strip-icon"><Settings size={28} /></div><div><h3>Seu aplicativo, do seu jeito</h3><p>O Meu Púlpito foi preparado para uso pessoal e guarda seus conteúdos neste dispositivo.</p></div></section>
+      <section className="welcome-strip"><div className="welcome-strip-icon"><Settings size={28} /></div><div><h3>Seu aplicativo, do seu jeito</h3><p>Seus conteúdos ficam neste dispositivo e podem ser sincronizados com sua conta pessoal na nuvem.</p></div></section>
+      <section className="panel form-panel cloud-account-panel">
+        <span className="eyebrow">CONTA E SINCRONIZAÇÃO</span>
+        <div className="cloud-status-line"><Cloud size={21} /><div><h3>{authUser ? 'Conta conectada' : 'Acesse sua biblioteca em outros dispositivos'}</h3><p className="muted">{authUser?.email || 'Crie sua conta ou entre para ativar o backup em nuvem.'}</p></div></div>
+        {authLoading ? <p className="muted">Verificando sua sessão...</p> : authUser ? <>
+          <div className="cloud-sync-status"><span className={syncReady && !cloudError ? 'cloud-status-dot online' : 'cloud-status-dot'} />{cloudStatus}</div>
+          {cloudError && <p className="cloud-error">{cloudError}</p>}
+          <div className="settings-actions"><Button variant="secondary" onClick={() => { setSyncReady(false); setCloudStatus('Reconectando...'); void supabase.from('user_backups').select('payload').eq('user_id', authUser.id).maybeSingle().then(({data,error}) => { if(error) { setCloudError(error.message); setCloudStatus('Falha ao consultar o backup.'); } else if(data?.payload) { const cloud=data.payload as Record<string,unknown>; if(Array.isArray(cloud.messages)) setMessages(cloud.messages as Message[]); if(Array.isArray(cloud.events)) setEvents(cloud.events as AgendaEvent[]); if(Array.isArray(cloud.notes)) setNotes(cloud.notes as Note[]); if(Array.isArray(cloud.verses)) setVerses(cloud.verses as SavedVerse[]); if(Array.isArray(cloud.favoriteVerses)) setFavoriteVerses(cloud.favoriteVerses as BibleFavorite[]); if(Array.isArray(cloud.favoriteFolders)) setFavoriteFolders(cloud.favoriteFolders as string[]); if(Array.isArray(cloud.studies)) setSavedStudies(cloud.studies as StudyRecord[]); setSyncReady(true); setCloudStatus('Biblioteca atualizada da nuvem.'); } else { setSyncReady(true); setCloudStatus('Ainda não existe backup na nuvem.'); } }); }}><RefreshCw size={16} /> Atualizar agora</Button><Button variant="secondary" onClick={signOutCloud} disabled={authBusy}><LogOut size={16} /> Sair da conta</Button></div>
+        </> : <>
+          <label className="field-label">E-mail<input type="email" autoComplete="email" value={authEmail} onChange={e => setAuthEmail(e.target.value)} placeholder="seuemail@exemplo.com" /></label>
+          <label className="field-label">Senha<input type="password" autoComplete="current-password" value={authPassword} onChange={e => setAuthPassword(e.target.value)} placeholder="Mínimo de 8 caracteres" /></label>
+          <div className="settings-actions"><Button onClick={signInWithEmail} disabled={authBusy}><LockKeyhole size={16} /> Entrar</Button><Button variant="secondary" onClick={signUpWithEmail} disabled={authBusy}><Mail size={16} /> Criar conta</Button></div>
+          <button className="text-link" onClick={sendPasswordReset} disabled={authBusy}>Esqueci minha senha</button>
+        </>}
+        {authNotice && <p className="cloud-notice">{authNotice}</p>}
+        {authError && <p className="cloud-error">{authError}</p>}
+        <small className="muted">Seus dados são privados: cada conta só pode acessar seu próprio backup. Use a mesma conta em todos os seus dispositivos.</small>
+      </section>
       <section className="panel form-panel"><span className="eyebrow">SEUS DADOS</span><h3>Backup e restauração</h3><p className="muted">Faça uma cópia de segurança dos seus esboços, estudos bíblicos, agenda, anotações e referências. Guarde o arquivo em um local seguro.</p><div className="settings-actions"><Button onClick={exportBackup}><Download size={17} /> Exportar backup</Button><label className="button button-secondary file-button"><Upload size={17} /> Restaurar backup<input type="file" accept="application/json,.json" onChange={importBackup} /></label></div></section>
       <section className="panel form-panel"><span className="eyebrow">DISPONIBILIDADE</span><h3>Instalar no seu dispositivo</h3><p className="muted">No Android e Windows, use a opção de instalar aplicativo no navegador. No iPhone e iPad, abra no Safari, toque em Compartilhar e escolha “Adicionar à Tela de Início”.</p><div className="platform-tags"><span>Android</span><span>iPhone e iPad</span><span>Tablet</span><span>Windows</span></div></section>
       <section className="panel form-panel"><span className="eyebrow">EVOLUÇÃO DO APLICATIVO</span><h3>Recursos disponíveis e próximos passos</h3><ul className="roadmap-list"><li><CheckCircle2 size={17} /> Biblioteca pessoal e editor de mensagens</li><li><CheckCircle2 size={17} /> Modo pregação com cronômetro e apresentação</li><li><CheckCircle2 size={17} /> Agenda, anotações, favoritos e backup</li><li><CheckCircle2 size={17} /> Leitor bíblico, navegação e busca de referências</li><li><CheckCircle2 size={17} /> Pesquisa textual em toda a Bíblia (BLIVRE)</li><li><CheckCircle2 size={17} /> Biblioteca temática de estudos e criação de esboços</li><li><CheckCircle2 size={17} /> Roteiro de estudo com ChatGPT</li><li><Clock3 size={17} /> Licenças e integração das seis edições bíblicas escolhidas</li><li><Clock3 size={17} /> Assistente de IA conectado dentro do aplicativo</li><li><Clock3 size={17} /> Sincronização em nuvem e projeção remota por QR Code</li></ul></section>
