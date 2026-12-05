@@ -21,7 +21,7 @@ Aplicativo pessoal para organizar mensagens, estudos bíblicos e a preparação 
 - Pesquisa textual em todas as traduções abertas integradas: a pesquisa local percorre ONBV e JFAAL; nas versões da Midvash, os capítulos são consultados em lotes de até 50 referências. A busca confirma palavras inteiras e limita BLPT/TFT ao Novo Testamento.
 - Biblioteca de estudos bíblicos organizada por tema, referência e método, com edição, busca e conversão de estudo em esboço de pregação.
 - Assistente de estudo: prepara um roteiro de pesquisa para copiar no ChatGPT; a resposta pode ser colada no estudo e guardada no dispositivo.
-- Traduções abertas integradas no leitor: Almeida 1911 (ALM1911), Bíblia Livre (BL), Bíblia Livre Para Todos (BLPT, somente NT), Bíblia Portuguesa Mundial (BPM), João Ferreira de Almeida Atualizada Livre (JFAAL), Bíblia Nova Versão de Acesso Livre (NVA), Biblica® Open Nova Bíblia Viva 2007 (ONBV) e Tradução para Tradutores (TFT, somente NT). A Nova Tradução BibliaTodo (NTB-BR) está catalogada como opção de distribuição digital gratuita, mas aguarda importação do arquivo oficial para entrar no seletor.
+- Traduções abertas integradas no leitor: Almeida 1911 (ALM1911), Bíblia Livre (BL), Bíblia Livre Para Todos (BLPT, somente NT), Bíblia Portuguesa Mundial (BPM), João Ferreira de Almeida Atualizada Livre (JFAAL), Bíblia Nova Versão de Acesso Livre (NVA), Biblica® Open Nova Bíblia Viva 2007 (ONBV) e Tradução para Tradutores (TFT, somente NT). A Nova Tradução BibliaTodo (NTB-BR) está catalogada como opção de distribuição digital gratuita, mas aguarda importação do arquivo oficial para entrar no seletor. O Novo Testamento Almeida 1819 Atualizada (NT-A1819A) está catalogado separadamente como somente NT, mas não é redistribuído por estar sob CC BY-NC-ND 3.0.
 - Cache local dos livros e capítulos já consultados para leitura offline posterior.
 - Caderno pessoal de referências bíblicas, identificando a tradução associada a cada anotação.
 - Agenda de compromissos.
@@ -44,9 +44,11 @@ Aplicativo pessoal para organizar mensagens, estudos bíblicos e a preparação 
 | ONBV | Biblica® Open Nova Bíblia Viva 2007 | 66 livros | CC BY-SA 4.0 |
 | TFT | A Bíblia Sagrada, Tradução para Tradutores | 27 livros — somente NT | CC BY-SA 4.0 |
 | NTB-BR | Nova Tradução BibliaTodo | 66 livros | Acordo gratuito de uso e distribuição digital; importação pendente |
+| NT-A1819A | Novo Testamento Almeida 1819 Atualizada | 27 livros — somente NT | CC BY-NC-ND 3.0; leitura pública, sem redistribuição ou adaptação sem permissão |
 
 - O catálogo da Midvash lista sete versões em português; JFAAL foi adicionada como fonte aberta independente, com sua própria atribuição. A cobertura e a sigla de cada versão são exibidas no seletor.
 - BLPT e TFT têm somente o Novo Testamento. O leitor filtra os livros automaticamente e não apresenta essas edições como Bíblias completas.
+- NT-A1819A também contém somente os 27 livros do Novo Testamento. Sua licença CC BY-NC-ND 3.0 não autoriza adaptação; por isso está no catálogo informativo, mas não foi importada nem convertida para o formato interno do leitor. A integração depende de permissão específica.
 - JFAAL: texto atualizado a partir da edição de Almeida de 1911, com atualização principalmente auxiliada por IA segundo a documentação do projeto. O build baixa uma revisão fixa do repositório `BibliaJFAAL/JFAAL`, valida 66 livros, 1.189 capítulos e 31.102 versículos e converte o JSON para o formato local do leitor. Crédito: Marcos Cristiano Alves Ferreira, setembro de 2024; CC BY 3.0 Brasil.
 - NTB-BR: a página oficial da BibliaTodo autoriza distribuição digital em aplicativos e leitura offline, sem royalties, preservando o texto e a atribuição. A versão está no catálogo como pendente até que o arquivo JSON/USFM oficial seja importado. Crédito oficial: “Bíblia Sagrada, Nova Tradução BibliaTodo (NTB-BR). Publicada por BibliaTodo Bible Society, selo editorial da BibliaTodo LLC.”
 - A edição “Novo Testamento: Versão Fácil de Ler” do World Bible Translation Center não é redistribuída integralmente: a permissão pública consultada limita a citação sem autorização escrita a 50 versículos.
