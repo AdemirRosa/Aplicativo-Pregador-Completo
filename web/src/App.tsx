@@ -42,7 +42,8 @@ const OPEN_BIBLE_VERSIONS = [
   { id: 'tft', label: 'A Bíblia Sagrada, Tradução para Tradutores', short: 'TFT', testament: 'new', books: 27, chapters: 260, license: 'CC BY-SA 4.0', source: 'https://ebible.org/portft/about.html', description: 'Somente Novo Testamento; tradução de Ellis W. Deibler Jr.' }
 ] as const;
 const PENDING_BIBLE_VERSIONS = [
-  { id: 'ntbbr', label: 'Nova Tradução BibliaTodo (NTB-BR)', short: 'NTB-BR', books: 66, coverage: 'Bíblia completa', license: 'Autorização gratuita de distribuição digital', source: 'https://www.bibliatodo.org/pt/ntb-br/', status: 'Fonte oficial identificada; importação do arquivo de integração pendente', description: 'A BibliaTodo autoriza o uso digital em aplicativos e leitura offline, preservando o texto e a atribuição.' }
+  { id: 'ntbbr', label: 'Nova Tradução BibliaTodo (NTB-BR)', short: 'NTB-BR', books: 66, coverage: 'Bíblia completa', license: 'Autorização gratuita de distribuição digital', source: 'https://www.bibliatodo.org/pt/ntb-br/', status: 'Fonte oficial identificada; importação do arquivo de integração pendente', description: 'A BibliaTodo autoriza o uso digital em aplicativos e leitura offline, preservando o texto e a atribuição.' },
+  { id: 'nt-a1819a', label: 'Novo Testamento Almeida 1819 Atualizada', short: 'NT-A1819A', books: 27, coverage: 'Somente Novo Testamento', license: 'CC BY-NC-ND 3.0', source: 'https://sites.google.com/site/ntalmeida1819a/', status: 'Leitura pública; redistribuição e adaptação não autorizadas sem permissão específica', description: 'Edição com somente os 27 livros do Novo Testamento. Está catalogada para transparência, mas não será copiada nem convertida para o leitor enquanto a licença não permitir.' }
 ] as const;
 const BIBLE_VERSION_KEY = 'meu-pulpito-bible-version-v1';
 const BIBLE_VERSIONS = [
@@ -1219,7 +1220,7 @@ export default function App() {
         </div>
         <div className="bible-license-note">
           <div className="bible-license-top"><strong>Critérios de inclusão</strong><span>Texto e licença identificados</span></div>
-          <p>BLPT e TFT aparecem somente nos livros do Novo Testamento. A NTB-BR permite distribuição digital em aplicativos, mas ainda precisamos importar seu arquivo oficial de integração. A “Versão Fácil de Ler” do World Bible Translation Center não foi incluída integralmente: a permissão pública encontrada limita as citações a 50 versículos sem autorização escrita.</p>
+          <p>BLPT e TFT aparecem somente nos livros do Novo Testamento. A NTB-BR permite distribuição digital em aplicativos, mas ainda precisamos importar seu arquivo oficial de integração. A NT-A1819A também contém somente o Novo Testamento, porém sua licença CC BY-NC-ND 3.0 não autoriza redistribuição nem adaptação; por isso aparece apenas no catálogo informativo e não será incorporada ao leitor sem permissão específica. A “Versão Fácil de Ler” do World Bible Translation Center não foi incluída integralmente: a permissão pública encontrada limita as citações a 50 versículos sem autorização escrita.</p>
         </div>
         <a className="bible-source-link" href="https://api.midvash.com/pt-br" target="_blank" rel="noreferrer">Consultar o catálogo de traduções abertas da Midvash <ChevronRight size={15} /></a>
       </section>
