@@ -950,8 +950,14 @@ export default function App() {
     setNoteTitle(''); setNoteContent('');
   }
   async function goToBibleReference(value = referenceInput) {
-    const query = value.trim();
-    if (!query) { setReferenceError('Digite uma referência, como João 3:16.'); return; }
+    const rawQuery = value.trim().replace(/\\s+/g, ' ');
+    if (!rawQuery) { setReferenceError('Digite uma referência, como Mateus 6:5-15 ou Mateus 6 5 15.'); return; }
+    // Aceita também a referência digitada apenas com espaços:
+    // "Mateus 6 5" => "Mateus 6:5" e "Mateus 6 5 15" => "Mateus 6:5-15".
+    const plainReference = rawQuery.match(/^(.+?)\\s+(\\d+)\\s+(\\d+)(?:\\s+(\\d+))?$/);
+    const query = plainReference
+      ? plainReference[1] + ' ' + plainReference[2] + ':' + plainReference[3] + (plainReference[4] ? '-' + plainReference[4] : '')
+      : rawQuery;
     setReferenceError('');
     try {
       const url = BIBLE_API + '/parse?q=' + encodeURIComponent(query) + '&version=' + encodeURIComponent(readerVersion) + '&locale=pt-br';
@@ -1592,7 +1598,7 @@ export default function App() {
         </div>
         <div className="reader-reference-search">
           <label className="field-label">Ir diretamente para uma referência
-            <input value={referenceInput} onChange={e => { setReferenceInput(e.target.value); if (referenceError) setReferenceError(''); }} onKeyDown={e => { if (e.key === 'Enter') void goToBibleReference(); }} placeholder="Ex.: João 3:16 ou Salmos 23" />
+            <input value={referenceInput} onChange={e => { setReferenceInput(e.target.value); if (referenceError) setReferenceError(''); }} onKeyDown={e => { if (e.key === 'Enter') void goToBibleReference(); }} placeholder="Ex.: Mateus 6:5-15 ou Mateus 6 5 15" />
           </label>
           <Button variant="secondary" onClick={() => void goToBibleReference()} disabled={!booksLoaded}><Search size={16} /> Localizar</Button>
         </div>
