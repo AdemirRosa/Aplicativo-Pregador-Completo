@@ -358,3 +358,50 @@ button:disabled { cursor: not-allowed; opacity: .5; }
   .bible-verse-row { padding: 11px 3px; }
   .favorite-verse-head { align-items: flex-start; flex-direction: column; }
 }
+
+
+/* Pesquisa bíblica em todo o texto */
+.whole-bible-search-panel { gap: 14px; }
+.whole-search-results { display: grid; gap: 10px; border-top: 1px solid #efede7; padding-top: 15px; }
+.whole-search-total { display: block; color: var(--navy); font: 600 19px 'Playfair Display', Georgia, serif; }
+.whole-search-caption { display: block; color: #9299a2; font-size: 9px; margin-top: 3px; }
+.whole-search-result { padding: 13px 14px; border: 1px solid #ece8df; border-radius: 10px; background: #fffefa; }
+.whole-search-result-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; color: #8e7144; font-size: 11px; }
+.whole-search-result-head span { background: #f2ebdf; border-radius: 99px; padding: 4px 7px; font-size: 9px; font-weight: 800; }
+.whole-search-result p { margin: 8px 0 6px; color: #354358; font: 14px/1.7 'Playfair Display', Georgia, serif; }
+.whole-search-result .text-link { padding: 4px 0 0; }
+
+/* Estudos bíblicos e biblioteca temática */
+.study-editor-panel { gap: 15px; }
+.study-ai-box { display: grid; gap: 12px; border: 1px solid #e8dfd0; background: linear-gradient(135deg, #fbf8f1, #f4f0e7); border-radius: 12px; padding: 17px; }
+.study-ai-heading { display: flex; align-items: center; gap: 11px; color: #8b6d3e; }
+.study-ai-heading > svg { flex: 0 0 auto; }
+.study-ai-heading strong { display: block; color: var(--navy); font-size: 13px; }
+.study-ai-heading small { display: block; color: #858d98; font-size: 10px; margin-top: 3px; }
+.study-ai-box > .muted { margin: 0; }
+.study-prompt-preview { display: grid; gap: 7px; }
+.study-prompt-preview .section-heading { margin: 0; }
+.study-prompt-preview textarea { width: 100%; border: 1px solid #e3e1db; background: #fff; border-radius: 8px; padding: 10px; color: #596779; font: 10px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; }
+.study-actions { justify-content: flex-start; }
+.study-library-search { width: 100%; margin: 0 0 15px; }
+.study-library-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 13px; margin-top: 15px; }
+.study-library-card { min-width: 0; display: flex; flex-direction: column; gap: 9px; padding: 16px; border: 1px solid var(--line); background: #fffefa; border-radius: 12px; }
+.study-library-card-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.study-library-card h3 { color: var(--navy); font: 600 18px 'Playfair Display', Georgia, serif; margin: 0; }
+.study-reference { display: flex; align-items: center; gap: 6px; color: #947343; font-size: 10px; margin: 0; }
+.study-preview { color: #707c8b; font-size: 11px; line-height: 1.6; margin: 0; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; min-height: 48px; }
+.study-library-meta { display: flex; justify-content: space-between; gap: 8px; color: #9299a2; font-size: 9px; border-top: 1px solid #efede7; padding-top: 9px; margin-top: auto; }
+.study-library-actions { display: flex; gap: 7px; }
+.study-library-actions .button { flex: 1; min-height: 34px; padding: 7px 9px; font-size: 10px; }
+.study-library-actions .button svg { width: 14px; height: 14px; }
+@media (max-width: 760px) {
+  .study-library-grid { grid-template-columns: 1fr; }
+  .study-library-actions { flex-wrap: wrap; }
+  .study-library-actions .button { min-width: 110px; }
+  .study-ai-box { padding: 13px; }
+  .study-actions { flex-direction: column; align-items: stretch; }
+  .study-actions .button { width: 100%; }
+  .whole-search-result { padding: 11px; }
+  .whole-search-result p { font-size: 13px; }
+  .mobile-nav button small { font-size: 7px; }
+}
