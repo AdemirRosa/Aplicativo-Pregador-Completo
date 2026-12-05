@@ -29,6 +29,15 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,ico,png,webmanifest}'],
         runtimeCaching: [
           {
+            urlPattern: /\/data\/onbv\.json$/,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'meu-pulpito-onbv-texto-integral',
+              expiration: { maxEntries: 1, maxAgeSeconds: 60 * 60 * 24 * 365 },
+              cacheableResponse: { statuses: [200] }
+            }
+          },
+          {
             urlPattern: /^https:\/\/api\.midvash\.com\/v1\//,
             handler: 'StaleWhileRevalidate',
             options: {
