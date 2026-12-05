@@ -234,6 +234,8 @@ export default function App() {
   const [savedStudies, setSavedStudies] = useState<StudyRecord[]>(() => loadData(KEYS.studies, []));
   const [activeStudyId, setActiveStudyId] = useState('');
   const [studySearch, setStudySearch] = useState('');
+  const [studyThemeFilter, setStudyThemeFilter] = useState('Todos');
+  const [studyBookFilter, setStudyBookFilter] = useState('Todos');
   const [studyTitle, setStudyTitle] = useState('');
   const [studyTheme, setStudyTheme] = useState('');
   const [studyReference, setStudyReference] = useState('');
@@ -787,10 +789,14 @@ export default function App() {
     return item.title.toLocaleLowerCase('pt-BR').includes(q) || item.reference.toLocaleLowerCase('pt-BR').includes(q);
   }).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)), [messages, search, activeMessageFolder]);
   const upcomingEvents = useMemo(() => [...events].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)), [events]);
+  const studyThemes = useMemo(() => [...new Set(savedStudies.map(item => item.theme.trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR')), [savedStudies]);
+  const studyBooks = useMemo(() => [...new Set(savedStudies.map(item => item.reference.trim().replace(/\\s+\\d+[:.].*$/, '')).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR')), [savedStudies]);
   const filteredStudies = useMemo(() => savedStudies.filter(item => {
     const q = studySearch.trim().toLocaleLowerCase('pt-BR');
-    return !q || [item.title, item.theme, item.reference, item.method].some(value => value.toLocaleLowerCase('pt-BR').includes(q));
-  }).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)), [savedStudies, studySearch]);
+    const book = item.reference.trim().replace(/\\s+\\d+[:.].*$/, '');
+    const matchesSearch = !q || [item.title, item.theme, item.reference, item.method].some(value => value.toLocaleLowerCase('pt-BR').includes(q));
+    return matchesSearch && (studyThemeFilter === 'Todos' || item.theme === studyThemeFilter) && (studyBookFilter === 'Todos' || book === studyBookFilter);
+  }).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)), [savedStudies, studySearch, studyThemeFilter, studyBookFilter]);
   const selectedBibleInfo = BIBLE_VERSIONS.find(version => version.id === selectedBibleVersion) ?? BIBLE_VERSIONS[0];
   const readerVersionInfo = OPEN_BIBLE_VERSIONS.find(version => version.id === readerVersion) ?? OPEN_BIBLE_VERSIONS[0];
   const visibleBibleBooks = useMemo(() => readerVersionInfo.testament === 'new' ? bibleBooks.filter(book => book.testament === 'new') : bibleBooks, [bibleBooks, readerVersion]);
@@ -1839,6 +1845,10 @@ export default function App() {
       <section className="panel">
         <div className="section-heading"><div><span className="eyebrow">BIBLIOTECA TEMÁTICA</span><h3>Meus estudos salvos</h3></div><span className="count-pill">{savedStudies.length}</span></div>
         <div className="search-box study-library-search"><Search size={17} /><input value={studySearch} onChange={e => setStudySearch(e.target.value)} placeholder="Buscar por título, tema ou referência..." /></div>
+        <div className="form-row study-library-filters">
+          <label className="field-label">Filtrar por tema<select value={studyThemeFilter} onChange={e=>setStudyThemeFilter(e.target.value)}><option>Todos</option>{studyThemes.map(theme=><option key={theme}>{theme}</option>)}</select></label>
+          <label className="field-label">Filtrar por livro bíblico<select value={studyBookFilter} onChange={e=>setStudyBookFilter(e.target.value)}><option>Todos</option>{studyBooks.map(book=><option key={book}>{book}</option>)}</select></label>
+        </div>
         {filteredStudies.length === 0 ? <EmptyState icon={<BookMarked />} title={studySearch ? 'Nenhum estudo encontrado' : 'Sua biblioteca está começando'} text={studySearch ? 'Tente outro termo de busca.' : 'Salve seu primeiro estudo para organizar sua biblioteca por tema.'} /> :
           <div className="study-library-grid">{filteredStudies.map(item => <article className="study-library-card" key={item.id}>
             <div className="study-library-card-top"><span className="category-pill">{item.theme || 'Sem categoria'}</span><button className="icon-button danger-icon" onClick={() => deleteStudy(item.id)} aria-label="Excluir estudo"><Trash2 size={16} /></button></div>
