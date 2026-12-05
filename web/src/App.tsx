@@ -6,10 +6,10 @@ import {
   ArrowLeft, BookMarked, BookOpen, CalendarDays, CheckCircle2, ChevronLeft,
   ChevronRight, Clock3, Download, FileText, Home, Library, Lightbulb,
   MonitorPlay, NotebookPen, Pause, Play, Plus, Presentation, RotateCcw,
-  Search, Settings, Trash2, Upload, X, Star, Copy, GraduationCap, Sparkles, Cloud, LogOut, Mail, LockKeyhole, RefreshCw
+  Search, Settings, Trash2, Upload, X, Star, Copy, GraduationCap, Sparkles, Cloud, LogOut, Mail, LockKeyhole, RefreshCw, Printer, MessageCircle
 } from 'lucide-react';
 
-type Page = 'home' | 'dashboard' | 'messages' | 'editor' | 'bible' | 'favorites' | 'artstudio' | 'studies' | 'agenda' | 'notes' | 'history' | 'settings' | 'preach' | 'slides';
+type Page = 'home' | 'dashboard' | 'messages' | 'editor' | 'bible' | 'favorites' | 'artstudio' | 'studies' | 'agenda' | 'notes' | 'history' | 'settings' | 'preach' | 'slides' | 'exports';
 type Topic = { id: string; title: string; verse: string; explanation: string; application: string; illustration: string };
 type Message = {
   id: string; title: string; reference: string; date: string; category: string; folder?: string;
@@ -121,6 +121,7 @@ function Button({ children, onClick, variant = 'primary', className = '', type =
 const navItems: { id: Page; label: string; icon: ReactNode }[] = [
   { id: 'home', label: 'Início', icon: <Home size={19} /> },
   { id: 'settings', label: 'Configurações', icon: <Settings size={19} /> },
+  { id: 'exports', label: 'Exportações', icon: <Download size={19} /> },
   { id: 'dashboard', label: 'Painel do Pregador', icon: <Library size={19} /> },
   { id: 'messages', label: 'Minhas mensagens', icon: <FileText size={19} /> },
   { id: 'bible', label: 'Bíblia e referências', icon: <BookOpen size={19} /> },
@@ -866,7 +867,7 @@ export default function App() {
   const pageTitle: Record<Page, string> = {
     home: 'Painel inicial', dashboard: 'Painel do Pregador', messages: 'Minhas mensagens', editor: draft?.id && messages.some(m => m.id === draft.id) ? 'Editar mensagem' : 'Nova mensagem',
     bible: 'Bíblia e referências', favorites: 'Versículos favoritos', artstudio: 'Artes para pregação', studies: 'Estudos bíblicos', agenda: 'Agenda de pregações', history: 'Histórico de pregações', notes: 'Minhas anotações', settings: 'Configurações',
-    preach: 'Modo pregação', slides: 'Apresentação'
+    preach: 'Modo pregação', slides: 'Apresentação', exports: 'Exportações e compartilhamento'
   };
 
   function openNewMessage() { setDraft(blankMessage()); setPage('editor'); }
@@ -971,6 +972,32 @@ export default function App() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a'); link.href = url; link.download = 'meu-pulpito-backup.json'; link.click();
     URL.revokeObjectURL(url);
+  }
+  function exportMessageWord(item: Message) {
+    const esc = (v: string) => v.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+    const body = '<h1>'+esc(item.title)+'</h1><p><b>'+esc(item.reference)+'</b></p><h2>Introdução</h2><p>'+esc(item.introduction)+'</p>' + item.topics.map((t,i)=>'<h2>Tópico '+(i+1)+': '+esc(t.title)+'</h2><p><b>'+esc(t.verse)+'</b></p><p>'+esc(t.explanation)+'</p><h3>Aplicação</h3><p>'+esc(t.application)+'</p><h3>Ilustração</h3><p>'+esc(t.illustration)+'</p>').join('') + '<h2>Conclusão</h2><p>'+esc(item.conclusion)+'</p><h2>Notas particulares</h2><p>'+esc(item.notes)+'</p>';
+    const url=URL.createObjectURL(new Blob(['<!doctype html><html><head><meta charset="utf-8"></head><body>'+body+'</body></html>'],{type:'application/msword'}));
+    const a=document.createElement('a');a.href=url;a.download=(item.title||'mensagem')+'.doc';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
+  function printMessage(item: Message) {
+    const esc=(v: string)=>v.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+    const content=[item.title,item.reference,'INTRODUÇÃO',item.introduction,...item.topics.flatMap((t,i)=>['TÓPICO '+(i+1)+' — '+t.title,t.verse,t.explanation,'Aplicação: '+t.application,'Ilustração: '+t.illustration]),'CONCLUSÃO',item.conclusion,'NOTAS PARTICULARES',item.notes].filter(Boolean).join(String.fromCharCode(10,10));
+    const w=window.open('','_blank');if(!w){window.alert('Permita janelas pop-up para imprimir.');return;}
+    w.document.write('<html><head><meta charset="utf-8"><style>body{font:12pt Arial;white-space:pre-wrap;line-height:1.5;margin:18mm}@page{size:A4;margin:18mm}</style></head><body>'+esc(content)+'<script>window.onload=()=>window.print()<\\/script></body></html>');w.document.close();
+  }
+  function shareMessageWhatsApp(item: Message) {
+    const content=[item.title,item.reference,'',item.introduction,...item.topics.flatMap((t,i)=>['','Tópico '+(i+1)+' — '+t.title,t.verse,t.explanation,t.application,t.illustration]),'',item.conclusion].filter(Boolean).join(String.fromCharCode(10));
+    window.open('https://wa.me/?text='+encodeURIComponent(content),'_blank','noopener,noreferrer');
+  }
+  function printAllMessages() {
+    if(!messages.length){window.alert('Ainda não há mensagens para imprimir.');return;}
+    const w=window.open('','_blank');if(!w){window.alert('Permita janelas pop-up para imprimir.');return;}
+    const esc=(v: string)=>v.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+    const body=messages.map(item=>'<section><h1>'+esc(item.title)+'</h1><p>'+esc(item.reference)+'</p><pre>'+esc([item.introduction,...item.topics.map(t=>t.title+' '+t.verse+' '+t.explanation+' '+t.application),item.conclusion,item.notes].filter(Boolean).join(' | '))+'</pre></section>').join('');
+    w.document.write('<html><head><meta charset="utf-8"><style>body{font:12pt Arial;margin:18mm}pre{white-space:pre-wrap;font:inherit}section{page-break-after:always}@page{size:A4;margin:18mm}</style></head><body>'+body+'<script>window.onload=()=>window.print()<\\/script></body></html>');w.document.close();
+  }
+  function renderExports() {
+    return <div className="page-stack"><section className="welcome-strip"><div className="welcome-strip-icon"><Download size={28}/></div><div><h3>Exportar e compartilhar</h3><p>Exporte mensagens em Word, imprima em A4 ou envie pelo WhatsApp.</p></div></section><section className="panel form-panel"><h3>Biblioteca completa · {messages.length} mensagens</h3><Button onClick={printAllMessages} disabled={!messages.length}><Printer size={16}/> Imprimir biblioteca / Salvar PDF</Button><p className="muted">Na janela de impressão, escolha Salvar como PDF para criar um único arquivo.</p></section><section className="panel form-panel"><h3>Mensagens individuais</h3>{messages.map(item=><div className="backup-history-item" key={item.id}><div className="backup-history-info"><strong>{item.title||'Mensagem sem título'}</strong><small>{item.reference}</small></div><div className="settings-actions"><Button variant="secondary" onClick={()=>exportMessageWord(item)}>Word</Button><Button variant="secondary" onClick={()=>printMessage(item)}>Imprimir / PDF</Button><Button variant="secondary" onClick={()=>shareMessageWhatsApp(item)}>WhatsApp</Button></div></div>)}</section></div>;
   }
   async function importBackup(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]; if (!file) return;
@@ -1560,6 +1587,7 @@ export default function App() {
           <p className="message-preview">{item.introduction || item.topics[0]?.explanation || 'Abra para continuar organizando esta mensagem.'}</p>
           <div className="message-card-footer"><small>Atualizada em {formatDate(item.date)}</small><div className="card-actions"><Button variant="secondary" onClick={() => openEditor(item)}>Editar</Button><Button onClick={() => beginPreaching(item.id)}><Play size={14} /> Pregar</Button></div></div>
           <button className="slide-link" onClick={() => beginSlides(item.id)}><Presentation size={15} /> Preparar apresentação</button>
+          <div className="card-actions"><Button variant="secondary" onClick={() => exportMessageWord(item)}>Word</Button><Button variant="secondary" onClick={() => printMessage(item)}><Printer size={14}/> Imprimir</Button><Button variant="secondary" onClick={() => shareMessageWhatsApp(item)}><MessageCircle size={14}/> WhatsApp</Button></div>
         </article>)}</div>}
     </div>;
   }
@@ -1568,6 +1596,7 @@ export default function App() {
     if (!draft) return <EmptyState icon={<FileText />} title="Nenhuma mensagem selecionada" text="Volte à biblioteca e escolha uma mensagem." />;
     return <div className="page-stack editor-page">
       <div className="editor-toolbar"><Button variant="ghost" onClick={() => setPage('messages')}><ArrowLeft size={17} /> Voltar</Button><span className="save-hint"><CheckCircle2 size={15} /> Salve para manter suas alterações</span><Button onClick={saveDraft} disabled={!draft.title.trim()}>Salvar mensagem</Button></div>
+      <section className="panel form-panel"><span className="eyebrow">EXPORTAR E COMPARTILHAR</span><h3>Esta mensagem</h3><div className="settings-actions"><Button variant="secondary" onClick={() => exportMessageWord(draft)}>Exportar Word</Button><Button variant="secondary" onClick={() => printMessage(draft)}><Printer size={16}/> Imprimir / PDF</Button><Button variant="secondary" onClick={() => shareMessageWhatsApp(draft)}><MessageCircle size={16}/> WhatsApp</Button></div><small className="muted">As notas particulares não são enviadas pelo WhatsApp.</small></section>
       <section className="panel form-panel">
         <span className="eyebrow">IDENTIFICAÇÃO</span><h3>Informações principais</h3>
         <label className="field-label">Título da mensagem<input value={draft.title} onChange={e => updateDraft({title:e.target.value})} placeholder="Ex.: A fé que permanece" /></label>
@@ -2462,8 +2491,9 @@ export default function App() {
       {page === 'history' && renderHistory()}
         {page === 'notes' && renderNotes()}
         {page === 'settings' && renderSettings()}
+        {page === 'exports' && renderExports()}
       </div>
-      <footer className="mobile-nav">{navItems.filter(item => ['home','messages','bible','favorites','artstudio','studies','agenda','notes','settings'].includes(item.id)).map(item => <button key={item.id} className={page === item.id ? 'mobile-active' : ''} onClick={() => setPage(item.id)}>{item.icon}<small>{item.label === 'Minhas mensagens' ? 'Mensagens' : item.label === 'Bíblia e referências' ? 'Bíblia' : item.label === 'Estudos bíblicos' ? 'Estudos' : item.label === 'Versículos favoritos' ? 'Favoritos' : item.label === 'Artes para pregação' ? 'Artes' : item.label}</small></button>)}</footer>
+      <footer className="mobile-nav">{navItems.filter(item => ['home','messages','bible','favorites','artstudio','studies','agenda','notes','settings','exports'].includes(item.id)).map(item => <button key={item.id} className={page === item.id ? 'mobile-active' : ''} onClick={() => setPage(item.id)}>{item.icon}<small>{item.label === 'Minhas mensagens' ? 'Mensagens' : item.label === 'Bíblia e referências' ? 'Bíblia' : item.label === 'Estudos bíblicos' ? 'Estudos' : item.label === 'Versículos favoritos' ? 'Favoritos' : item.label === 'Artes para pregação' ? 'Artes' : item.label === 'Exportações' ? 'Exportar' : item.label}</small></button>)}</footer>
     </main>
   </div>;
 }
