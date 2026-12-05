@@ -1479,6 +1479,12 @@ export default function App() {
               {Array.from({ length: selectedBook?.chapters || 1 }, (_, index) => <option value={index + 1} key={index + 1}>{index + 1}</option>)}
             </select>
           </label>
+          <label className="field-label">Versículo
+            <select value={focusVerseStart ?? ''} disabled={!chapterData || chapterLoading} onChange={e => { const verse = e.target.value ? Number(e.target.value) : null; setFocusVerseStart(verse); setFocusVerseEnd(verse); }}>
+              <option value="">Todos</option>
+              {Array.from({ length: chapterData?.verses?.length || chapterData?.verseEnd || 1 }, (_, index) => <option value={index + 1} key={index + 1}>{index + 1}</option>)}
+            </select>
+          </label>
         </div>
         <div className="reader-reference-search">
           <label className="field-label">Ir diretamente para uma referência
