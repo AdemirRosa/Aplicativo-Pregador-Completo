@@ -156,6 +156,7 @@ export default function App() {
   const [accessError, setAccessError] = useState('');
   const [accessRequests, setAccessRequests] = useState<AccessRequest[]>([]);
   const [accessLoading, setAccessLoading] = useState(false);
+  const [accessApprovalStatus, setAccessApprovalStatus] = useState<'checking' | 'approved' | 'pending' | 'rejected' | 'missing' | 'error'>('checking');
   const [syncReady, setSyncReady] = useState(false);
   const [cloudStatus, setCloudStatus] = useState('Entre na sua conta para ativar a sincronização.');
   const [cloudError, setCloudError] = useState('');
@@ -329,6 +330,21 @@ export default function App() {
     return () => { mounted = false; subscription.unsubscribe(); };
   }, []);
 
+
+  useEffect(() => {
+    let active = true;
+    async function checkAccess() {
+      if (!authUser) { setAccessApprovalStatus('missing'); return; }
+      if (authUser.email?.toLowerCase() === ADMIN_EMAIL) { setAccessApprovalStatus('approved'); return; }
+      setAccessApprovalStatus('checking');
+      const { data, error } = await supabase.from('access_requests').select('status').eq('email', (authUser.email || '').toLowerCase()).order('created_at', { ascending: false }).limit(1).maybeSingle();
+      if (!active) return;
+      if (error) { setAccessApprovalStatus('error'); return; }
+      setAccessApprovalStatus(data?.status === 'approved' ? 'approved' : data?.status === 'rejected' ? 'rejected' : data?.status === 'pending' ? 'pending' : 'missing');
+    }
+    void checkAccess();
+    return () => { active = false; };
+  }, [authUser?.id, authUser?.email]);
 
   useEffect(() => {
     if (authUser?.email?.toLowerCase() === ADMIN_EMAIL) void loadAccessRequests();
@@ -2706,6 +2722,30 @@ export default function App() {
       <section className="panel form-panel"><span className="eyebrow">EVOLUÇÃO DO APLICATIVO</span><h3>Recursos disponíveis e próximos passos</h3><ul className="roadmap-list"><li><CheckCircle2 size={17} /> Biblioteca pessoal e editor de mensagens</li><li><CheckCircle2 size={17} /> Modo pregação com cronômetro e apresentação</li><li><CheckCircle2 size={17} /> Agenda, anotações, favoritos e backup</li><li><CheckCircle2 size={17} /> Leitor bíblico, navegação e busca de referências</li><li><CheckCircle2 size={17} /> Pesquisa textual em toda a Bíblia (BLIVRE)</li><li><CheckCircle2 size={17} /> Biblioteca temática de estudos e criação de esboços</li><li><CheckCircle2 size={17} /> Roteiro de estudo com ChatGPT</li><li><Clock3 size={17} /> Licenças e integração das seis edições bíblicas escolhidas</li><li><Clock3 size={17} /> Assistente de IA conectado dentro do aplicativo</li><li><Clock3 size={17} /> Sincronização em nuvem e projeção remota por QR Code</li></ul></section>
       <p className="muted tiny">Meu Púlpito · Versão inicial de desenvolvimento · Seus dados ficam salvos neste navegador.</p>
     </div>;
+  }
+
+  if (authLoading || (authUser && accessApprovalStatus === 'checking')) {
+    return <main className="auth-gate"><section className="panel form-panel"><h2>Meu Púlpito</h2><p className="muted">Verificando sua autorização de acesso...</p></section></main>;
+  }
+  if (!authUser || (authUser.email?.toLowerCase() !== ADMIN_EMAIL && accessApprovalStatus !== 'approved')) {
+    const gateMessage = !authUser ? 'Para utilizar o Meu Púlpito, solicite autorização e entre com sua conta.' : accessApprovalStatus === 'pending' ? 'Sua solicitação está aguardando a aprovação do administrador.' : accessApprovalStatus === 'rejected' ? 'Sua solicitação não foi aprovada. Entre em contato com o administrador.' : accessApprovalStatus === 'error' ? 'Não foi possível verificar sua autorização. Tente novamente mais tarde.' : 'Não encontramos uma solicitação aprovada para este e-mail. Envie seu pedido abaixo.';
+    return <main className="auth-gate"><section className="panel form-panel">
+      <div className="brand"><div className="brand-icon"><BookOpen size={24}/></div><div><strong>Meu Púlpito</strong><small>PREPARAÇÃO E PALAVRA</small></div></div>
+      <h2>Acesso mediante autorização</h2><p className="muted">{gateMessage}</p>
+      <label className="field-label">Nome completo<input value={accessName} onChange={e=>setAccessName(e.target.value)} placeholder="Seu nome"/></label>
+      <label className="field-label">E-mail para autorização<input type="email" value={accessEmail} onChange={e=>setAccessEmail(e.target.value)} placeholder="seuemail@exemplo.com"/></label>
+      <label className="field-label">Dispositivo<select value={accessDevice} onChange={e=>setAccessDevice(e.target.value)}><option value="">Selecione</option><option>Android</option><option>iPhone / iPad</option><option>Tablet</option><option>Windows / PC</option><option>Outro dispositivo</option></select></label>
+      <label className="field-label">Mensagem (opcional)<textarea rows={3} value={accessMessage} onChange={e=>setAccessMessage(e.target.value)} placeholder="Conte como pretende utilizar o aplicativo."/></label>
+      <Button onClick={()=>void submitAccessRequest()} disabled={accessSending}><Mail size={16}/>{accessSending?'Enviando...':'Solicitar autorização'}</Button>
+      {accessNotice && <p className="cloud-notice">{accessNotice}</p>}{accessError && <p className="cloud-error">{accessError}</p>}
+      <hr/>
+      <h3>Já tem uma conta?</h3>
+      <label className="field-label">E-mail da conta<input type="email" value={authEmail} onChange={e=>setAuthEmail(e.target.value)} placeholder="seuemail@exemplo.com"/></label>
+      <label className="field-label">Senha<input type="password" value={authPassword} onChange={e=>setAuthPassword(e.target.value)} placeholder="Sua senha"/></label>
+      <div className="settings-actions"><Button onClick={signInWithEmail} disabled={authBusy}>Entrar</Button><Button variant="secondary" onClick={signUpWithEmail} disabled={authBusy}>Criar conta</Button></div>
+      {authNotice && <p className="cloud-notice">{authNotice}</p>}{authError && <p className="cloud-error">{authError}</p>}
+      <small className="muted">Acesso liberado somente após aprovação do administrador.</small>
+    </section></main>;
   }
 
   return <div className="app-shell">
