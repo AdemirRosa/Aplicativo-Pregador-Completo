@@ -25,6 +25,7 @@ type BibleFavorite = { id: string; reference: string; text: string; version: str
 type BibleTextSearchResult = { book: { name: string; abbrev: { pt: string; en: string }; testament: string }; chapter: number; number: number; text: string };
 type LocalBibleBook = { code: string; slug: string; name: string; nameEn: string; short: string; testament: 'old' | 'new'; chapters: string[][] };
 type LocalBibleData = { version: string; title: string; copyright: string; license: string; licenseUrl: string; sourceUrl: string; sourceArchiveSha256?: string; sourceCommit?: string; sourceSha256?: string; note?: string; books: LocalBibleBook[] };
+type BackupVersion = { id: number; created_at: string; snapshot_reason: string; payload: Record<string, unknown> };
 type StudyRecord = {
   id: string; title: string; theme: string; reference: string; method: string; audience: string;
   objective: string; context: string; observations: string; interpretation: string;
@@ -139,6 +140,10 @@ export default function App() {
   const [syncReady, setSyncReady] = useState(false);
   const [cloudStatus, setCloudStatus] = useState('Entre na sua conta para ativar a sincronização.');
   const [cloudError, setCloudError] = useState('');
+  const [backupHistory, setBackupHistory] = useState<BackupVersion[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState('');
+  const [restoringBackupId, setRestoringBackupId] = useState<number | null>(null);
   const [messages, setMessages] = useState<Message[]>(() => loadData(KEYS.messages, []));
   const [events, setEvents] = useState<AgendaEvent[]>(() => loadData(KEYS.events, []));
   const [notes, setNotes] = useState<Note[]>(() => loadData(KEYS.notes, []));
@@ -272,6 +277,55 @@ export default function App() {
     return () => { mounted = false; subscription.unsubscribe(); };
   }, []);
 
+  async function refreshBackupHistory() {
+    if (!authUser) return;
+    setHistoryLoading(true);
+    setHistoryError('');
+    const { data, error } = await supabase
+      .from('user_backup_history')
+      .select('id, created_at, snapshot_reason, payload')
+      .eq('user_id', authUser.id)
+      .order('created_at', { ascending: false })
+      .limit(30);
+    setHistoryLoading(false);
+    if (error) {
+      setHistoryError(error.message);
+      return;
+    }
+    setBackupHistory((data || []) as BackupVersion[]);
+  }
+
+  async function restoreBackupVersion(version: BackupVersion) {
+    if (!authUser) return;
+    const confirmed = window.confirm('Restaurar esta versão? O conteúdo atual será preservado no histórico antes da restauração.');
+    if (!confirmed) return;
+    setRestoringBackupId(version.id);
+    setCloudError('');
+    setSyncReady(false);
+    const payload = version.payload;
+    const { error } = await supabase.from('user_backups').upsert(
+      { user_id: authUser.id, payload },
+      { onConflict: 'user_id' }
+    );
+    if (error) {
+      setCloudError(error.message);
+      setCloudStatus('Não foi possível restaurar esta versão.');
+      setRestoringBackupId(null);
+      return;
+    }
+    if (Array.isArray(payload.messages)) setMessages(payload.messages as Message[]);
+    if (Array.isArray(payload.events)) setEvents(payload.events as AgendaEvent[]);
+    if (Array.isArray(payload.notes)) setNotes(payload.notes as Note[]);
+    if (Array.isArray(payload.verses)) setVerses(payload.verses as SavedVerse[]);
+    if (Array.isArray(payload.favoriteVerses)) setFavoriteVerses(payload.favoriteVerses as BibleFavorite[]);
+    if (Array.isArray(payload.favoriteFolders)) setFavoriteFolders(payload.favoriteFolders as string[]);
+    if (Array.isArray(payload.studies)) setSavedStudies(payload.studies as StudyRecord[]);
+    setSyncReady(true);
+    setCloudStatus('Versão anterior restaurada e sincronizada.');
+    setRestoringBackupId(null);
+    await refreshBackupHistory();
+  }
+
   useEffect(() => {
     if (!authUser) { setSyncReady(false); return; }
     let active = true;
@@ -315,7 +369,12 @@ export default function App() {
         }
         setCloudStatus('Seus dados deste dispositivo foram enviados para a nuvem.');
       }
-      if (active) setSyncReady(true);
+      if (active) {
+        const { error: snapshotError } = await supabase.rpc('create_daily_user_backup_snapshot');
+        if (snapshotError) setHistoryError('Backup diário: ' + snapshotError.message);
+        await refreshBackupHistory();
+        setSyncReady(true);
+      }
     }
     void loadCloudBackup();
     return () => { active = false; };
@@ -2022,6 +2081,16 @@ export default function App() {
         <small className="muted">Seus dados são privados: cada conta só pode acessar seu próprio backup. Use a mesma conta em todos os seus dispositivos.</small>
       </section>
       <section className="panel form-panel"><span className="eyebrow">SEUS DADOS</span><h3>Backup e restauração</h3><p className="muted">Faça uma cópia de segurança dos seus esboços, estudos bíblicos, agenda, anotações e referências. Guarde o arquivo em um local seguro.</p><div className="settings-actions"><Button onClick={exportBackup}><Download size={17} /> Exportar backup</Button><label className="button button-secondary file-button"><Upload size={17} /> Restaurar backup<input type="file" accept="application/json,.json" onChange={importBackup} /></label></div></section>
+      {authUser && <section className="panel form-panel backup-history-panel">
+        <div className="section-heading"><div><span className="eyebrow">PROTEÇÃO DOS SEUS DADOS</span><h3>Histórico de versões</h3><p className="muted">Guardamos versões anteriores antes de alterações e uma cópia diária quando você abre o aplicativo. Até 30 versões são mantidas.</p></div><Button variant="secondary" onClick={() => void refreshBackupHistory()} disabled={historyLoading}><RefreshCw size={15} /> Atualizar</Button></div>
+        {historyLoading ? <p className="muted">Carregando histórico...</p> : backupHistory.length === 0 ? <p className="muted">Ainda não há versões anteriores. Uma cópia diária será criada quando houver um backup salvo na nuvem.</p> : <div className="backup-history-list">
+          {backupHistory.map(version => <div className="backup-history-item" key={version.id}>
+            <div className="backup-history-info"><strong>{version.snapshot_reason}</strong><small>{new Date(version.created_at).toLocaleString('pt-BR')}</small><small>{Array.isArray(version.payload.messages) ? version.payload.messages.length : 0} mensagens · {Array.isArray(version.payload.studies) ? version.payload.studies.length : 0} estudos</small></div>
+            <Button variant="secondary" onClick={() => void restoreBackupVersion(version)} disabled={restoringBackupId !== null}>{restoringBackupId === version.id ? 'Restaurando...' : 'Restaurar'}</Button>
+          </div>)}
+        </div>}
+        {historyError && <p className="cloud-error">{historyError}</p>}
+      </section>}
       <section className="panel form-panel"><span className="eyebrow">DISPONIBILIDADE</span><h3>Instalar no seu dispositivo</h3><p className="muted">No Android e Windows, use a opção de instalar aplicativo no navegador. No iPhone e iPad, abra no Safari, toque em Compartilhar e escolha “Adicionar à Tela de Início”.</p><div className="platform-tags"><span>Android</span><span>iPhone e iPad</span><span>Tablet</span><span>Windows</span></div></section>
       <section className="panel form-panel"><span className="eyebrow">EVOLUÇÃO DO APLICATIVO</span><h3>Recursos disponíveis e próximos passos</h3><ul className="roadmap-list"><li><CheckCircle2 size={17} /> Biblioteca pessoal e editor de mensagens</li><li><CheckCircle2 size={17} /> Modo pregação com cronômetro e apresentação</li><li><CheckCircle2 size={17} /> Agenda, anotações, favoritos e backup</li><li><CheckCircle2 size={17} /> Leitor bíblico, navegação e busca de referências</li><li><CheckCircle2 size={17} /> Pesquisa textual em toda a Bíblia (BLIVRE)</li><li><CheckCircle2 size={17} /> Biblioteca temática de estudos e criação de esboços</li><li><CheckCircle2 size={17} /> Roteiro de estudo com ChatGPT</li><li><Clock3 size={17} /> Licenças e integração das seis edições bíblicas escolhidas</li><li><Clock3 size={17} /> Assistente de IA conectado dentro do aplicativo</li><li><Clock3 size={17} /> Sincronização em nuvem e projeção remota por QR Code</li></ul></section>
       <p className="muted tiny">Meu Púlpito · Versão inicial de desenvolvimento · Seus dados ficam salvos neste navegador.</p>
