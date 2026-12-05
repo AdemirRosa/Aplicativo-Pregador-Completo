@@ -9,7 +9,7 @@ import {
   Search, Settings, Trash2, Upload, X, Star, Copy, GraduationCap, Sparkles, Cloud, LogOut, Mail, LockKeyhole, RefreshCw
 } from 'lucide-react';
 
-type Page = 'home' | 'messages' | 'editor' | 'bible' | 'favorites' | 'artstudio' | 'studies' | 'agenda' | 'notes' | 'history' | 'settings' | 'preach' | 'slides';
+type Page = 'home' | 'dashboard' | 'messages' | 'editor' | 'bible' | 'favorites' | 'artstudio' | 'studies' | 'agenda' | 'notes' | 'history' | 'settings' | 'preach' | 'slides';
 type Topic = { id: string; title: string; verse: string; explanation: string; application: string; illustration: string };
 type Message = {
   id: string; title: string; reference: string; date: string; category: string; folder?: string;
@@ -120,6 +120,7 @@ function Button({ children, onClick, variant = 'primary', className = '', type =
 
 const navItems: { id: Page; label: string; icon: ReactNode }[] = [
   { id: 'home', label: 'Início', icon: <Home size={19} /> },
+  { id: 'dashboard', label: 'Painel do Pregador', icon: <ChartNoAxesCombined size={19} /> },
   { id: 'messages', label: 'Minhas mensagens', icon: <FileText size={19} /> },
   { id: 'bible', label: 'Bíblia e referências', icon: <BookOpen size={19} /> },
   { id: 'favorites', label: 'Versículos favoritos', icon: <Star size={19} /> },
@@ -804,7 +805,7 @@ export default function App() {
       .filter(item => !query || item.text.toLocaleLowerCase('pt-BR').includes(query));
   }, [chapterData, chapterSearch]);
   const pageTitle: Record<Page, string> = {
-    home: 'Painel inicial', messages: 'Minhas mensagens', editor: draft?.id && messages.some(m => m.id === draft.id) ? 'Editar mensagem' : 'Nova mensagem',
+    home: 'Painel inicial', dashboard: 'Painel do Pregador', messages: 'Minhas mensagens', editor: draft?.id && messages.some(m => m.id === draft.id) ? 'Editar mensagem' : 'Nova mensagem',
     bible: 'Bíblia e referências', favorites: 'Versículos favoritos', artstudio: 'Artes para pregação', studies: 'Estudos bíblicos', agenda: 'Agenda de pregações', history: 'Histórico de pregações', notes: 'Minhas anotações', settings: 'Configurações',
     preach: 'Modo pregação', slides: 'Apresentação'
   };
@@ -1343,6 +1344,45 @@ export default function App() {
   const timerPercent = duration > 0 ? secondsLeft / (duration * 60) : 1;
   const timerTone = timerPercent <= 0.2 ? 'timer-danger' : timerPercent <= 0.5 ? 'timer-warning' : 'timer-normal';
   const timerLabel = String(Math.floor(secondsLeft / 60)).padStart(2, '0') + ':' + String(secondsLeft % 60).padStart(2, '0');
+
+  function renderDashboard() {
+    const now = new Date();
+    const currentYear = String(now.getFullYear());
+    const yearRecords = preachingHistory.filter(item => item.date.startsWith(currentYear));
+    const places = [...new Set(preachingHistory.map(item => item.place.trim()).filter(Boolean))];
+    const themes = messages.reduce<Record<string, number>>((acc, item) => { const theme=(item.category || 'Sem categoria').trim(); acc[theme]=(acc[theme] || 0)+1; return acc; }, {});
+    const topThemes = Object.entries(themes).sort((a,b)=>b[1]-a[1]).slice(0,5);
+    const monthly = Array.from({length:12},(_,i)=>({month:new Date(now.getFullYear(),i,1).toLocaleDateString('pt-BR',{month:'short'}),count:yearRecords.filter(item=>Number(item.date.slice(5,7))===i+1).length}));
+    const maxMonthly = Math.max(1,...monthly.map(item=>item.count));
+    const nextEvents = upcomingEvents.filter(item => item.date >= today()).slice(0,5);
+    return <div className="page-stack">
+      <section className="welcome-strip"><div className="welcome-strip-icon"><ChartNoAxesCombined size={28}/></div><div><h3>Painel do Pregador</h3><p>Uma visão geral das ministrações registradas e da sua preparação.</p></div></section>
+      <section className="stats-grid">
+        <div className="stat-card"><span>Total de ministrações</span><strong>{preachingHistory.length}</strong><BookMarked size={20}/></div>
+        <div className="stat-card"><span>Ministrações em {currentYear}</span><strong>{yearRecords.length}</strong><CalendarDays size={20}/></div>
+        <div className="stat-card"><span>Locais visitados</span><strong>{places.length}</strong><Church size={20}/></div>
+        <div className="stat-card"><span>Mensagens preparadas</span><strong>{messages.length}</strong><FileText size={20}/></div>
+      </section>
+      <section className="panel">
+        <div className="section-heading"><div><span className="eyebrow">ATIVIDADE ANUAL</span><h3>Ministrações por mês — {currentYear}</h3></div></div>
+        <div style={{display:'grid',gridTemplateColumns:'repeat(12,minmax(0,1fr))',gap:8,alignItems:'end',minHeight:150}}>
+          {monthly.map(item=><div key={item.month} style={{display:'flex',flexDirection:'column',alignItems:'center',gap:6,minWidth:0}}><strong style={{fontSize:12}}>{item.count || ''}</strong><div title={item.count+' ministração(ões)'} style={{width:'100%',height:Math.max(5,item.count/maxMonthly*95),background:'var(--accent, #b38a4c)',borderRadius:5,opacity:item.count?1:.18}}/><small style={{fontSize:10,textTransform:'capitalize'}}>{item.month}</small></div>)}
+        </div>
+      </section>
+      <div className="content-columns">
+        <section className="panel"><div className="section-heading"><div><span className="eyebrow">TEMAS</span><h3>Temas mais preparados</h3></div></div>
+          {topThemes.length ? topThemes.map(([name,count])=><div className="agenda-row" key={name}><div className="list-main"><strong>{name}</strong><small>{count} mensagem(ns) na biblioteca</small></div><span className="count-pill">{count}</span></div>) : <EmptyState icon={<BookOpen/>} title="Sem temas cadastrados" text="As categorias das suas mensagens aparecerão aqui."/>}
+        </section>
+        <section className="panel"><div className="section-heading"><div><span className="eyebrow">PRÓXIMAS DATAS</span><h3>Agenda de ministrações</h3></div><button className="text-link" onClick={()=>setPage('agenda')}>Ver agenda <ChevronRight size={15}/></button></div>
+          {nextEvents.length ? nextEvents.map(item=><div className="agenda-row" key={item.id}><div className="date-tile"><b>{item.date.slice(8,10)}</b><small>{new Date(item.date+'T12:00:00').toLocaleDateString('pt-BR',{month:'short'})}</small></div><div className="list-main"><strong>{item.title}</strong><small>{formatDate(item.date)} · {item.place || 'Local não informado'}</small></div></div>) : <EmptyState icon={<CalendarDays/>} title="Nenhum compromisso futuro" text="Os próximos compromissos cadastrados na agenda aparecerão aqui."/>}
+        </section>
+      </div>
+      <section className="panel"><div className="section-heading"><div><span className="eyebrow">LOCAIS REGISTRADOS</span><h3>Igrejas e locais visitados</h3></div><span className="count-pill">{places.length}</span></div>
+        {places.length ? <div className="quick-grid">{places.map(place=><div className="quick-card" key={place}><span className="quick-icon"><Church/></span><strong>{place}</strong></div>)}</div> : <EmptyState icon={<Church/>} title="Nenhum local registrado" text="Os locais serão contabilizados quando você salvar ministrações no histórico."/>}
+        <Button variant="secondary" onClick={()=>setPage('history')}>Abrir histórico de pregações</Button>
+      </section>
+    </div>;
+  }
 
   function renderHome() {
     return <div className="page-stack">
@@ -2236,6 +2276,7 @@ export default function App() {
       <header className="topbar"><div><span className="eyebrow">MEU ESPAÇO</span><h1>{pageTitle[page]}</h1></div><div className="topbar-actions"><span className="device-chip"><span /> Modo pessoal</span>{page !== 'editor' && page !== 'preach' && page !== 'slides' && <Button onClick={openNewMessage}><Plus size={17} /> Nova mensagem</Button>}</div></header>
       <div className="page-content">
         {page === 'home' && renderHome()}
+        {page === 'dashboard' && renderDashboard()}
         {page === 'messages' && renderMessages()}
         {page === 'editor' && renderEditor()}
         {page === 'preach' && renderPreach()}
