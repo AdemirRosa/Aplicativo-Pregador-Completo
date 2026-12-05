@@ -86,6 +86,7 @@ export default function App() {
   const [chapterMeta, setChapterMeta] = useState<BiblePassageMeta | null>(null);
   const [chapterLoading, setChapterLoading] = useState(false);
   const [chapterError, setChapterError] = useState('');
+  const [chapterRefresh, setChapterRefresh] = useState(0);
   const [chapterSearch, setChapterSearch] = useState('');
   const [referenceInput, setReferenceInput] = useState('');
   const [referenceError, setReferenceError] = useState('');
@@ -172,7 +173,14 @@ export default function App() {
       })
       .finally(() => { if (!controller.signal.aborted) setChapterLoading(false); });
     return () => controller.abort();
-  }, [page, booksLoaded, readerVersion, selectedBookSlug, selectedChapter]);
+  }, [page, booksLoaded, readerVersion, selectedBookSlug, selectedChapter, chapterRefresh]);
+
+  useEffect(() => {
+    if (compareVersion === readerVersion) {
+      const alternative = OPEN_BIBLE_VERSIONS.find(version => version.id !== readerVersion);
+      if (alternative) setCompareVersion(alternative.id);
+    }
+  }, [readerVersion, compareVersion]);
 
   useEffect(() => {
     if (page !== 'bible' || !compareEnabled || !booksLoaded || !selectedBookSlug) {
@@ -543,7 +551,7 @@ export default function App() {
         </div>}
         {(booksLoading || chapterLoading) && <div className="reader-loading"><span className="loading-spinner" /> Carregando a passagem bíblica...</div>}
         {booksError && <div className="reader-error-panel"><strong>Não foi possível abrir a Bíblia.</strong><p>{booksError}</p><Button variant="secondary" onClick={() => { setBooksLoaded(false); setBooksError(''); }}>Tentar novamente</Button></div>}
-        {chapterError && <div className="reader-error-panel"><strong>Não foi possível carregar este capítulo.</strong><p>{chapterError}</p><Button variant="secondary" onClick={() => { setSelectedChapter(value => value); }}>Tentar novamente</Button></div>}
+        {chapterError && <div className="reader-error-panel"><strong>Não foi possível carregar este capítulo.</strong><p>{chapterError}</p><Button variant="secondary" onClick={() => setChapterRefresh(value => value + 1)}>Tentar novamente</Button></div>}
         {compareError && compareEnabled && <p className="reader-error">{compareError}</p>}
         {compareLoading && compareEnabled && <div className="reader-loading"><span className="loading-spinner" /> Carregando a segunda tradução...</div>}
         {chapterData && !chapterLoading && <div className="bible-reader-body">
@@ -576,7 +584,8 @@ export default function App() {
                 </div>;
               })}
           </div>
-          {chapterMeta?.copyright && <div className="bible-copyright"><strong>Crédito e licença da tradução</strong><p>{chapterMeta.copyright}</p></div>}
+          {chapterMeta?.copyright && <div className="bible-copyright"><strong>Crédito e licença da tradução principal</strong><p>{chapterMeta.copyright}</p></div>}
+          {compareEnabled && compareMeta?.copyright && <div className="bible-copyright"><strong>Crédito e licença da tradução comparada</strong><p>{compareMeta.copyright}</p></div>}
           {chapterMeta?.versionNotice && <div className="reader-error">A fonte informou uma substituição de tradução: {chapterMeta.versionNotice.message}</div>}
         </div>}
       </section>
