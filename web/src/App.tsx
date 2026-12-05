@@ -270,8 +270,9 @@ export default function App() {
         return;
       }
       if (!onbvData) return;
-      const selectedName = selectedBook?.name['pt-br'] || selectedBook?.name.en || '';
-      const selectedAbbrev = selectedBook?.abbrev['pt-br'] || selectedBook?.abbrev.en || '';
+      const currentBook = bibleBooks.find(book => book.slug.en === selectedBookSlug || book.slug['pt-br'] === selectedBookSlug) ?? null;
+      const selectedName = currentBook?.name['pt-br'] || currentBook?.name.en || '';
+      const selectedAbbrev = currentBook?.abbrev.pt || currentBook?.abbrev.en || '';
       const normalizeBook = (value: string) => normalizeBibleSearchText(value).replace(/[^a-z0-9]/g, '');
       const localBook = onbvData.books.find(book =>
         normalizeBook(book.name) === normalizeBook(selectedName) ||
@@ -314,7 +315,7 @@ export default function App() {
       })
       .finally(() => { if (!controller.signal.aborted) setChapterLoading(false); });
     return () => controller.abort();
-  }, [page, booksLoaded, readerVersion, selectedBookSlug, selectedChapter, chapterRefresh, onbvData, onbvError, selectedBook]);
+  }, [page, booksLoaded, readerVersion, selectedBookSlug, selectedChapter, chapterRefresh, onbvData, onbvError, bibleBooks]);
 
   useEffect(() => {
     if (compareVersion === readerVersion) {
@@ -344,8 +345,9 @@ export default function App() {
         return;
       }
       if (!onbvData) return;
-      const selectedName = selectedBook?.name['pt-br'] || selectedBook?.name.en || '';
-      const selectedAbbrev = selectedBook?.abbrev['pt-br'] || selectedBook?.abbrev.en || '';
+      const currentBook = bibleBooks.find(book => book.slug.en === selectedBookSlug || book.slug['pt-br'] === selectedBookSlug) ?? null;
+      const selectedName = currentBook?.name['pt-br'] || currentBook?.name.en || '';
+      const selectedAbbrev = currentBook?.abbrev.pt || currentBook?.abbrev.en || '';
       const normalizeBook = (value: string) => normalizeBibleSearchText(value).replace(/[^a-z0-9]/g, '');
       const localBook = onbvData.books.find(book =>
         normalizeBook(book.name) === normalizeBook(selectedName) ||
@@ -392,7 +394,7 @@ export default function App() {
       })
       .finally(() => { if (!controller.signal.aborted) setCompareLoading(false); });
     return () => controller.abort();
-  }, [page, compareEnabled, booksLoaded, compareVersion, readerVersion, selectedBookSlug, selectedChapter, onbvData, onbvError, selectedBook]);
+  }, [page, compareEnabled, booksLoaded, compareVersion, readerVersion, selectedBookSlug, selectedChapter, onbvData, onbvError, bibleBooks]);
 
   useEffect(() => {
     if (!timerRunning) return;
