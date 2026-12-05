@@ -15,7 +15,8 @@ Aplicativo pessoal para organizar mensagens, estudos bíblicos e a preparação 
 - Editor de esboços com introdução, tópicos, versículos, explicações, aplicações, ilustrações e conclusão.
 - Modo pregação com navegação entre seções e cronômetro visual.
 - Prévia de apresentação em slides.
-- Caderno pessoal de referências bíblicas.
+- Catálogo das seis traduções solicitadas (ARC, ARA, NVI, NBV, ACF e NVT), com seleção persistente da versão principal.
+- Caderno pessoal de referências bíblicas, identificando a tradução associada a cada anotação.
 - Agenda de compromissos.
 - Anotações pessoais.
 - Backup e restauração em arquivo JSON.
@@ -33,7 +34,7 @@ https://ademirrosa.github.io/Aplicativo-Pregador-Completo/
 
 - Sincronização em nuvem entre dispositivos.
 - Projeção sincronizada por QR Code/código de pareamento.
-- Bíblia integrada com versões licenciadas ou de domínio público.
+- Leitor bíblico com integração de fontes autorizadas para ARC, ARA, NVI, NBV, ACF e NVT; a exibição do texto integral depende de licenças e de uma integração segura de servidor/API.
 - Assistente para estruturar apresentações.
 - Importação e exportação de apresentações.
 
