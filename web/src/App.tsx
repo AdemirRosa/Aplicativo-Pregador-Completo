@@ -1172,7 +1172,7 @@ export default function App() {
           </label>
         </div>
         <p className="muted">A pesquisa percorre {searchVersionInfo.books} livros de {searchVersionInfo.short}, confirma palavras inteiras e não diferencia maiúsculas, minúsculas ou acentos. Em expressões com mais de uma palavra, todos os termos precisam aparecer no mesmo versículo.</p>
-        <div className="settings-actions"><Button onClick={() => void searchWholeBible()} disabled={wholeBibleSearchLoading || localSearchLoading || wholeBibleSearchQuery.trim().length < 2}><Search size={16} /> {localSearchLoading ? 'Carregando ' + searchVersionInfo.short + '...' : wholeBibleSearchLoading ? 'Pesquisando...' : 'Pesquisar em toda a Bíblia'}</Button><Button variant="ghost" onClick={() => { setWholeBibleSearchQuery(''); setWholeBibleSearchResults([]); setWholeBibleSearchTotal(0); setWholeBibleSearchCopyright(''); setWholeBibleSearchDone(false); setWholeBibleSearchError(''); }}>Limpar</Button></div>
+        <div className="settings-actions"><Button onClick={() => void searchWholeBible()} disabled={wholeBibleSearchLoading || localSearchLoading || (!booksLoaded && wholeBibleSearchVersion !== 'onbv' && wholeBibleSearchVersion !== 'jfaal') || wholeBibleSearchQuery.trim().length < 2}><Search size={16} /> {localSearchLoading ? 'Carregando ' + searchVersionInfo.short + '...' : wholeBibleSearchLoading ? 'Pesquisando...' : 'Pesquisar em toda a Bíblia'}</Button><Button variant="ghost" onClick={() => { setWholeBibleSearchQuery(''); setWholeBibleSearchResults([]); setWholeBibleSearchTotal(0); setWholeBibleSearchCopyright(''); setWholeBibleSearchDone(false); setWholeBibleSearchError(''); }}>Limpar</Button></div>
         {wholeBibleSearchLoading && <div className="reader-loading"><span className="loading-spinner" /> Pesquisando nos {searchVersionInfo.books} livros de {searchVersionInfo.short}...</div>}
         {wholeBibleSearchError && <div className="reader-error-panel"><strong>Não foi possível concluir a pesquisa.</strong><p>{wholeBibleSearchError}</p><Button variant="secondary" onClick={() => void searchWholeBible()}>Tentar novamente</Button></div>}
         {wholeBibleSearchDone && <div className="whole-search-results">
@@ -1181,7 +1181,7 @@ export default function App() {
             wholeBibleSearchResults.slice(0, wholeBibleVisibleCount).map((item,index) => {
               const reference = item.book.name + ' ' + item.chapter + ':' + item.number;
               return <article className="whole-search-result" key={reference + '-' + index}>
-                <div className="whole-search-result-head"><strong>{reference}</strong><span>{wholeBibleSearchVersion === 'onbv' ? 'ONBV' : 'BLIVRE'}</span></div>
+                <div className="whole-search-result-head"><strong>{reference}</strong><span>{searchVersionInfo.short}</span></div>
                 <p>{item.text}</p>
                 <button className="text-link" onClick={() => openStudyFromBible(reference)}><Lightbulb size={14} /> Estudar esta passagem</button>
               </article>;
