@@ -14,12 +14,13 @@ create policy "Approved users can read their own backup"
     auth.uid() = user_id
     and (
       lower(coalesce(auth.jwt() ->> 'email','')) = 'ade1000r2010@gmail.com'
-      or exists (
-        select 1
+      or coalesce((
+        select ar.status
         from public.access_requests ar
         where lower(ar.email) = lower(coalesce(auth.jwt() ->> 'email',''))
-          and ar.status = 'approved'
-      )
+        order by ar.created_at desc, ar.id desc
+        limit 1
+      ), '') = 'approved'
     )
   );
 
@@ -31,12 +32,13 @@ create policy "Approved users can insert their own backup"
     auth.uid() = user_id
     and (
       lower(coalesce(auth.jwt() ->> 'email','')) = 'ade1000r2010@gmail.com'
-      or exists (
-        select 1
+      or coalesce((
+        select ar.status
         from public.access_requests ar
         where lower(ar.email) = lower(coalesce(auth.jwt() ->> 'email',''))
-          and ar.status = 'approved'
-      )
+        order by ar.created_at desc, ar.id desc
+        limit 1
+      ), '') = 'approved'
     )
   );
 
@@ -48,24 +50,26 @@ create policy "Approved users can update their own backup"
     auth.uid() = user_id
     and (
       lower(coalesce(auth.jwt() ->> 'email','')) = 'ade1000r2010@gmail.com'
-      or exists (
-        select 1
+      or coalesce((
+        select ar.status
         from public.access_requests ar
         where lower(ar.email) = lower(coalesce(auth.jwt() ->> 'email',''))
-          and ar.status = 'approved'
-      )
+        order by ar.created_at desc, ar.id desc
+        limit 1
+      ), '') = 'approved'
     )
   )
   with check (
     auth.uid() = user_id
     and (
       lower(coalesce(auth.jwt() ->> 'email','')) = 'ade1000r2010@gmail.com'
-      or exists (
-        select 1
+      or coalesce((
+        select ar.status
         from public.access_requests ar
         where lower(ar.email) = lower(coalesce(auth.jwt() ->> 'email',''))
-          and ar.status = 'approved'
-      )
+        order by ar.created_at desc, ar.id desc
+        limit 1
+      ), '') = 'approved'
     )
   );
 
@@ -78,12 +82,13 @@ create policy "Approved users can read their own backup history"
     auth.uid() = user_id
     and (
       lower(coalesce(auth.jwt() ->> 'email','')) = 'ade1000r2010@gmail.com'
-      or exists (
-        select 1
+      or coalesce((
+        select ar.status
         from public.access_requests ar
         where lower(ar.email) = lower(coalesce(auth.jwt() ->> 'email',''))
-          and ar.status = 'approved'
-      )
+        order by ar.created_at desc, ar.id desc
+        limit 1
+      ), '') = 'approved'
     )
   );
 
@@ -105,12 +110,13 @@ begin
   end if;
 
   if current_email <> 'ade1000r2010@gmail.com'
-     and not exists (
-       select 1
+     and coalesce((
+       select ar.status
        from public.access_requests ar
        where lower(ar.email) = current_email
-         and ar.status = 'approved'
-     ) then
+       order by ar.created_at desc, ar.id desc
+       limit 1
+     ), '') <> 'approved' then
     raise exception 'Approved access required';
   end if;
 
