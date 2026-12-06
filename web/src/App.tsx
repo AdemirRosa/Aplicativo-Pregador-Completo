@@ -1177,6 +1177,59 @@ export default function App() {
     window.alert('O PDF da biblioteca foi baixado. No WhatsApp, abra a conversa e anexe o arquivo PDF baixado.');
   }
 
+  function exportMessageFile(item: Message) {
+    const data = { app: 'Meu Púlpito', kind: 'message', version: 1, exportedAt: new Date().toISOString(), message: item };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/vnd.meupulpito.message+json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = (item.title || 'pregacao').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-zA-Z0-9-_]+/g, '-').replace(/^-|-$/g, '').toLowerCase() + '.meupulpito.json';
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+
+  async function importMessageFile(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    try {
+      const data = JSON.parse(await file.text());
+      const candidate = data?.kind === 'message' ? data.message : data?.message;
+      if (data?.app !== 'Meu Púlpito' || !candidate || typeof candidate.title !== 'string' || !Array.isArray(candidate.topics)) {
+        throw new Error('Arquivo de pregação inválido.');
+      }
+      const imported: Message = {
+        id: makeId(),
+        title: candidate.title,
+        reference: typeof candidate.reference === 'string' ? candidate.reference : '',
+        date: typeof candidate.date === 'string' ? candidate.date : today(),
+        category: typeof candidate.category === 'string' ? candidate.category : 'Sermão',
+        folder: typeof candidate.folder === 'string' ? candidate.folder : 'Geral',
+        introduction: typeof candidate.introduction === 'string' ? candidate.introduction : '',
+        topics: candidate.topics.map((topic: Partial<Topic>) => ({
+          id: makeId(),
+          title: typeof topic.title === 'string' ? topic.title : '',
+          verse: typeof topic.verse === 'string' ? topic.verse : '',
+          explanation: typeof topic.explanation === 'string' ? topic.explanation : '',
+          application: typeof topic.application === 'string' ? topic.application : '',
+          illustration: typeof topic.illustration === 'string' ? topic.illustration : ''
+        })),
+        conclusion: typeof candidate.conclusion === 'string' ? candidate.conclusion : '',
+        notes: typeof candidate.notes === 'string' ? candidate.notes : '',
+        updatedAt: new Date().toISOString()
+      };
+      if (!imported.topics.length) imported.topics = [blankTopic()];
+      setMessages(current => [imported, ...current]);
+      setMessageFolders(current => current.includes(imported.folder || 'Geral') ? current : [...current, imported.folder || 'Geral']);
+      setActiveMessageFolder('Todas');
+      setActiveMessageId('');
+      setPage('messages');
+      window.alert('Pregação importada para sua biblioteca com sucesso!');
+    } catch {
+      window.alert('Não foi possível importar. Escolha um arquivo de pregação exportado pelo Meu Púlpito.');
+    }
+    event.target.value = '';
+  }
+
   function exportMessageWord(item: Message) {
     const esc = (v: string) => v.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
     const body = '<h1>'+esc(item.title)+'</h1><p><b>'+esc(item.reference)+'</b></p><h2>Introdução</h2><p>'+esc(item.introduction)+'</p>' + item.topics.map((t,i)=>'<h2>Tópico '+(i+1)+': '+esc(t.title)+'</h2><p><b>'+esc(t.verse)+'</b></p><p>'+esc(t.explanation)+'</p><h3>Aplicação</h3><p>'+esc(t.application)+'</p><h3>Ilustração</h3><p>'+esc(t.illustration)+'</p>').join('') + '<h2>Conclusão</h2><p>'+esc(item.conclusion)+'</p><h2>Notas particulares</h2><p>'+esc(item.notes)+'</p>';
@@ -1201,7 +1254,7 @@ export default function App() {
     w.document.write('<html><head><meta charset="utf-8"><style>body{font:12pt Arial;margin:18mm}pre{white-space:pre-wrap;font:inherit}section{page-break-after:always}@page{size:A4;margin:18mm}</style></head><body>'+body+'<script>window.onload=()=>window.print()<\\/script></body></html>');w.document.close();
   }
   function renderExports() {
-    return <div className="page-stack"><section className="welcome-strip"><div className="welcome-strip-icon"><Download size={28}/></div><div><h3>Exportar e compartilhar</h3><p>Exporte mensagens em Word, imprima em A4 ou envie pelo WhatsApp.</p></div></section><section className="panel form-panel"><h3>Biblioteca completa · {messages.length} mensagens</h3><div className="settings-actions"><Button onClick={downloadAllMessagesPdf} disabled={!messages.length}><Download size={16}/> Baixar biblioteca em PDF</Button><Button variant="secondary" onClick={shareAllMessagesPdfWhatsApp} disabled={!messages.length}><MessageCircle size={16}/> Enviar PDF pelo WhatsApp</Button><Button variant="secondary" onClick={printAllMessages} disabled={!messages.length}><Printer size={16}/> Imprimir biblioteca</Button></div><p className="muted">Na janela de impressão, escolha Salvar como PDF para criar um único arquivo.</p></section><section className="panel form-panel"><h3>Mensagens individuais</h3>{messages.map(item=><div className="backup-history-item" key={item.id}><div className="backup-history-info"><strong>{item.title||'Mensagem sem título'}</strong><small>{item.reference}</small></div><div className="settings-actions"><Button variant="secondary" onClick={()=>exportMessageWord(item)}>Word</Button><Button variant="secondary" onClick={()=>downloadMessagePdf(item)}><Download size={14}/> Baixar PDF</Button><Button variant="secondary" onClick={()=>shareMessagePdfWhatsApp(item)}><MessageCircle size={14}/> WhatsApp PDF</Button><Button variant="secondary" onClick={()=>printMessage(item)}>Imprimir</Button></div></div>)}</section></div>;
+    return <div className="page-stack"><section className="welcome-strip"><div className="welcome-strip-icon"><Download size={28}/></div><div><h3>Exportar e compartilhar</h3><p>Exporte mensagens em Word, imprima em A4 ou envie pelo WhatsApp.</p></div></section><section className="panel form-panel"><h3>Biblioteca completa · {messages.length} mensagens</h3><div className="settings-actions"><Button onClick={downloadAllMessagesPdf} disabled={!messages.length}><Download size={16}/> Baixar biblioteca em PDF</Button><Button variant="secondary" onClick={shareAllMessagesPdfWhatsApp} disabled={!messages.length}><MessageCircle size={16}/> Enviar PDF pelo WhatsApp</Button><Button variant="secondary" onClick={printAllMessages} disabled={!messages.length}><Printer size={16}/> Imprimir biblioteca</Button></div><p className="muted">Na janela de impressão, escolha Salvar como PDF para criar um único arquivo.</p></section><section className="panel form-panel"><h3>Transferir pregação entre aparelhos</h3><p className="muted">Importe um arquivo de pregação do Meu Púlpito. A mensagem será adicionada à biblioteca sem apagar as que já existem.</p><label className="button button-secondary file-button"><Upload size={16}/> Importar pregação<input type="file" accept=".json,.meupulpito.json,application/json" onChange={importMessageFile}/></label></section><section className="panel form-panel"><h3>Mensagens individuais</h3>{messages.map(item=><div className="backup-history-item" key={item.id}><div className="backup-history-info"><strong>{item.title||'Mensagem sem título'}</strong><small>{item.reference}</small></div><div className="settings-actions"><Button variant="secondary" onClick={()=>exportMessageWord(item)}>Word</Button><Button variant="secondary" onClick={()=>downloadMessagePdf(item)}><Download size={14}/> Baixar PDF</Button><Button variant="secondary" onClick={()=>shareMessagePdfWhatsApp(item)}><MessageCircle size={14}/> WhatsApp PDF</Button><Button variant="secondary" onClick={()=>printMessage(item)}>Imprimir</Button></div></div>)}</section></div>;
   }
   async function importBackup(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]; if (!file) return;
@@ -1791,7 +1844,7 @@ export default function App() {
           <p className="message-preview">{item.introduction || item.topics[0]?.explanation || 'Abra para continuar organizando esta mensagem.'}</p>
           <div className="message-card-footer"><small>Atualizada em {formatDate(item.date)}</small><div className="card-actions"><Button variant="secondary" onClick={() => openEditor(item)}>Editar</Button><Button onClick={() => beginPreaching(item.id)}><Play size={14} /> Pregar</Button></div></div>
           <button className="slide-link" onClick={() => beginSlides(item.id)}><Presentation size={15} /> Preparar apresentação</button>
-          <div className="card-actions"><Button variant="secondary" onClick={() => exportMessageWord(item)}>Word</Button><Button variant="secondary" onClick={() => downloadMessagePdf(item)}><Download size={14}/> PDF</Button><Button variant="secondary" onClick={() => shareMessagePdfWhatsApp(item)}><MessageCircle size={14}/> WhatsApp PDF</Button><Button variant="secondary" onClick={() => printMessage(item)}><Printer size={14}/> Imprimir</Button></div>
+          <div className="card-actions"><Button variant="secondary" onClick={() => exportMessageFile(item)}><Download size={14}/> Arquivo Meu Púlpito</Button><Button variant="secondary" onClick={() => exportMessageWord(item)}>Word</Button><Button variant="secondary" onClick={() => downloadMessagePdf(item)}><Download size={14}/> PDF</Button><Button variant="secondary" onClick={() => shareMessagePdfWhatsApp(item)}><MessageCircle size={14}/> WhatsApp PDF</Button><Button variant="secondary" onClick={() => printMessage(item)}><Printer size={14}/> Imprimir</Button></div>
         </article>)}</div>}
     </div>;
   }
