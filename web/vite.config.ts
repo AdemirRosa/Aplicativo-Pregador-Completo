@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
-  base: '/Aplicativo-Pregador-Completo/',
+  base: '/Meu-Pulpito/',
   plugins: [
     react(),
     VitePWA({
@@ -18,8 +18,8 @@ export default defineConfig({
         background_color: '#f5f4ef',
         display: 'standalone',
         orientation: 'any',
-        start_url: '/Aplicativo-Pregador-Completo/',
-        scope: '/Aplicativo-Pregador-Completo/',
+        start_url: '/Meu-Pulpito/',
+        scope: '/Meu-Pulpito/',
         icons: [
           { src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' }
         ]
