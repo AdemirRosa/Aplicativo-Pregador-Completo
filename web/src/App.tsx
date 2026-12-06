@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 
 const ADMIN_EMAIL = 'ade1000r2010@gmail.com';
+const ADMIN_USER_ID = 'ae970030-1d26-4f48-b2bd-c8464589d7b3';
 
 type AccessRequest = { id: number; full_name: string; email: string; device: string; message: string; status: 'pending' | 'approved' | 'rejected' | 'suspended'; created_at: string; reviewed_at?: string | null };
 
@@ -338,7 +339,7 @@ export default function App() {
     let active = true;
     async function checkAccess() {
       if (!authUser) { setAccessApprovalStatus('missing'); return; }
-      if (authUser.email?.toLowerCase() === ADMIN_EMAIL) { setAccessApprovalStatus('approved'); return; }
+      if (authUser.id === ADMIN_USER_ID) { setAccessApprovalStatus('approved'); return; }
       setAccessApprovalStatus('checking');
       const { data, error } = await supabase.from('access_requests').select('status').eq('email', (authUser.email || '').toLowerCase()).order('created_at', { ascending: false }).limit(1).maybeSingle();
       if (!active) return;
@@ -350,7 +351,7 @@ export default function App() {
   }, [authUser?.id, authUser?.email]);
 
   useEffect(() => {
-    if (authUser?.email?.toLowerCase() === ADMIN_EMAIL) void loadAccessRequests();
+    if (authUser?.id === ADMIN_USER_ID) void loadAccessRequests();
   }, [authUser?.email]);
 
   async function refreshBackupHistory() {
@@ -955,7 +956,7 @@ export default function App() {
   }
 
   async function loadAccessRequests() {
-    if (authUser?.email?.toLowerCase() !== ADMIN_EMAIL) return;
+    if (authUser?.id !== ADMIN_USER_ID) return;
     setAccessLoading(true);
     const { data, error } = await supabase.from('access_requests').select('*').order('created_at', { ascending: false }).limit(100);
     setAccessLoading(false);
